@@ -395,7 +395,13 @@ window.setOrderStatus = async function (orderId, status) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ orderId, status })
   });
-  if (res && res.ok) await loadDashboard();
+  if (res && res.ok) {
+    await loadDashboard();
+  } else if (res) {
+    const err = await res.json().catch(() => ({}));
+    alert(err.message || 'ስህተት ተከስቷል');
+    await loadDashboard();
+  }
 };
 
 function renderMenuManage(menu) {
