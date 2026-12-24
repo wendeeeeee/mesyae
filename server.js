@@ -16,7 +16,7 @@ const MIME_TYPES = {
 
 function createLunchApp({ storePath, tokenSecret } = {}) {
   const store = new Store(storePath);
-  const SECRET = (tokenSecret || process.env.KITCHEN_SESSION_SECRET || crypto.randomBytes(32).toString('hex'));
+  const SECRET = (tokenSecret || process.env.KITCHEN_SESSION_SECRET || 'mesaye_lunch_preorder_stable_secret_v1');
 
   // SSE clients for real-time kitchen alerts (scoped by slug) & customer order status updates
   const kitchenStreams = new Set(); // { res, slug }

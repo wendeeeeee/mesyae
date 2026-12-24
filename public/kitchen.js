@@ -273,6 +273,37 @@ function renderDashboard() {
     verifyCont.innerHTML = '';
   }
 
+  // Cashier Approved Payments & Daily Revenue List
+  const approvedPanel = document.getElementById('cashierApprovedPanel');
+  const approvedCont = document.getElementById('cashierApprovedContainer');
+  const approvedCountEl = document.getElementById('cashierApprovedCount');
+  if (approvedPanel && approvedCont) {
+    if (staffRole === 'cashier') {
+      const approvedOrders = (orders || []).filter(o => ['PENDING', 'PREPARING', 'READY', 'COMPLETED'].includes(o.status));
+      approvedPanel.style.display = 'block';
+      if (approvedCountEl) {
+        approvedCountEl.textContent = `${approvedOrders.length} ትዕዛዝ • ${Number(totalRevenue || 0).toLocaleString()} ETB`;
+      }
+      if (approvedOrders.length === 0) {
+        approvedCont.innerHTML = '<div style="padding:14px; text-align:center; color:#71717a; font-size:13px;">ዛሬ የተረጋገጠ ክፍያ የለም</div>';
+      } else {
+        approvedCont.innerHTML = approvedOrders.map(o => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border:1px solid #e4e4e7; border-radius:9px; margin-bottom:7px; background:#ffffff;">
+            <div>
+              <span style="background:#f1f5f9; color:#1e3a8a; font-weight:800; font-size:12px; padding:2px 8px; border-radius:6px; margin-right:6px;">ተራ ${escapeHtml(o.pickupCode)}</span>
+              <strong style="font-size:13.5px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+              <span style="font-size:12px; color:#71717a; margin-left:6px;">${escapeHtml((o.paymentMethod || '').toUpperCase())}${o.paymentRef ? ` • ${escapeHtml(o.paymentRef)}` : ''}</span>
+            </div>
+            <strong style="font-size:13.5px; color:#1e3a8a; white-space:nowrap;">${Number(o.total).toLocaleString()} ETB</strong>
+          </div>
+        `).join('');
+      }
+    } else {
+      approvedPanel.style.display = 'none';
+      approvedCont.innerHTML = '';
+    }
+  }
+
   // Verified Dish Prep Tally
   const tallyGrid = document.getElementById('dishTallyGrid');
   if (Array.isArray(dishTally) && dishTally.length > 0) {
@@ -298,6 +329,33 @@ function renderOrdersList(orders) {
     if (statusFilter === 'REJECTED') return o.status === 'PAYMENT_REJECTED' || o.status === 'CANCELLED';
     return true;
   });
+
+  // Delivered Dishes Report (for Kitchen & Manager)
+  const reportBox = document.getElementById('deliveredReportBox');
+  if (reportBox) {
+    const deliveredOrders = orders.filter(o => o.status === 'READY' || o.status === 'COMPLETED');
+    if (staffRole !== 'cashier' && deliveredOrders.length > 0 && (statusFilter === 'COMPLETED' || statusFilter === 'ALL')) {
+      const tallyMap = new Map();
+      for (const o of deliveredOrders) {
+        for (const it of (o.items || [])) {
+          const cur = tallyMap.get(it.name) || { name: it.name, emoji: it.emoji || '🍽️', qty: 0 };
+          cur.qty += Number(it.qty || 1);
+          tallyMap.set(it.name, cur);
+        }
+      }
+      const chips = Array.from(tallyMap.values()).sort((a, b) => b.qty - a.qty);
+      reportBox.innerHTML = `
+        <div style="font-size:12.5px; font-weight:800; color:#18181b; margin-bottom:7px;">📊 የዛሬ የተረከቡ ምግቦች ሪፖርት (${deliveredOrders.length} ትዕዛዝ)</div>
+        <div class="tally-grid">
+          ${chips.map(c => `<div class="tally-chip">${escapeHtml(c.emoji)} <strong>${c.qty}×</strong> ${escapeHtml(c.name)}</div>`).join('')}
+        </div>
+      `;
+      reportBox.style.display = 'block';
+    } else {
+      reportBox.style.display = 'none';
+      reportBox.innerHTML = '';
+    }
+  }
 
   if (filtered.length === 0) {
     container.innerHTML = '<div style="padding:24px; text-align:center; color:#71717a; font-size:13px;">በዚህ ምርጫ ምንም ትዕዛዝ የለም</div>';
