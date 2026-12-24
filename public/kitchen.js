@@ -215,15 +215,19 @@ function renderDashboard() {
   const tabsBar = document.querySelector('.tabs');
   const dishTallyPanel = document.getElementById('dishTallyGrid')?.closest('.panel');
   const ordersPanel = document.getElementById('ordersContainer')?.closest('.panel');
+  const stAwaitBox = document.getElementById('stAwaitPay')?.closest('.stat-box');
   const stPendingBox = document.getElementById('stPending')?.closest('.stat-box');
   const stPrepBox = document.getElementById('stPreparing')?.closest('.stat-box');
   const stReadyBox = document.getElementById('stReady')?.closest('.stat-box');
+  const stRevBox = document.getElementById('stRev')?.closest('.stat-box');
 
   if (tabsBar) tabsBar.style.display = staffRole === 'cashier' ? 'none' : '';
   if (menuTabBtn) menuTabBtn.style.display = staffRole === 'cashier' ? 'none' : '';
   if (settingsTabBtn) settingsTabBtn.style.display = staffRole === 'manager' ? '' : 'none';
   if (dishTallyPanel) dishTallyPanel.style.display = staffRole === 'cashier' ? 'none' : '';
   if (ordersPanel) ordersPanel.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (stAwaitBox) stAwaitBox.style.display = staffRole === 'kitchen' ? 'none' : '';
+  if (stRevBox) stRevBox.style.display = staffRole === 'kitchen' ? 'none' : '';
   if (stPendingBox) stPendingBox.style.display = staffRole === 'cashier' ? 'none' : '';
   if (stPrepBox) stPrepBox.style.display = staffRole === 'cashier' ? 'none' : '';
   if (stReadyBox) stReadyBox.style.display = staffRole === 'cashier' ? 'none' : '';
@@ -301,31 +305,25 @@ function renderOrdersList(orders) {
   }
 
   container.innerHTML = filtered.map(o => `
-    <div class="order-card ${escapeHtml(o.status)}">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+    <div class="order-card ${escapeHtml(o.status)}" style="background:#ffffff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span style="background:#1e3a8a; color:#ffffff; padding:5px 13px; border-radius:8px; font-weight:900; font-size:17px; letter-spacing:0.03em;">ተራ ${escapeHtml(o.pickupCode)}</span>
-          <strong style="font-size:15px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
-          ${o.customerPhone ? `<span style="color:#71717a; font-size:12.5px;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
+          <span style="background:#1e3a8a; color:#ffffff; padding:4px 11px; border-radius:8px; font-weight:800; font-size:15px;">ተራ ${escapeHtml(o.pickupCode)}</span>
+          <strong style="font-size:14.5px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+          <span style="font-size:12px; color:#71717a;">• ${svcBadge(o)}</span>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span style="font-weight:800; color:#1e3a8a; font-size:15px;">${Number(o.total).toLocaleString()} ETB</span>
-        </div>
+        ${staffRole === 'manager' ? `<span style="font-weight:800; color:#1e3a8a; font-size:14.5px;">${Number(o.total).toLocaleString()} ETB</span>` : ''}
       </div>
 
-      <div style="margin:8px 0; font-size:12.5px; color:#52525b;">
-        ${svcBadge(o)} • 💳 ${escapeHtml(o.paymentMethod)}${o.paymentRef ? ` (TXN: ${escapeHtml(o.paymentRef)})` : ''} • <strong style="color:#18181b;">${escapeHtml(o.status)}</strong>
-      </div>
-
-      <div style="background:#fafafa; border:1px solid #e4e4e7; border-radius:9px; padding:9px 11px; font-size:13px; color:#18181b; margin-bottom:10px;">
+      <div style="margin:8px 0 10px; font-size:13.5px; color:#18181b; font-weight:600;">
         ${(o.items || []).map(i => `<span style="margin-right:10px;"><strong>${i.qty}×</strong> ${escapeHtml(i.name)}</span>`).join('')}
         ${o.note ? `<div style="color:#b45309; font-size:12px; font-weight:600; margin-top:4px;">📝 ${escapeHtml(o.note)}</div>` : ''}
       </div>
 
       ${staffRole !== 'cashier' ? `
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        ${o.status === 'PENDING' ? `<button type="button" class="btn btn-blue" onclick="setOrderStatus('${o.id}', 'PREPARING')">👨‍🍳 መሥራት ጀምር</button>` : ''}
-        ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'READY')">✅ የተረከበ (Ready)</button>` : ''}
+        ${o.status === 'PENDING' ? `<button type="button" class="btn btn-blue" onclick="setOrderStatus('${o.id}', 'PREPARING')">👨‍🍳 ጀምር</button>` : ''}
+        ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'READY')">✅ የተረከበ</button>` : ''}
         ${o.status === 'READY' ? `<button type="button" class="btn btn-gray" onclick="setOrderStatus('${o.id}', 'COMPLETED')">📦 ተረክቧል</button>` : ''}
         ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'CANCELLED')">❌ ሰርዝ</button>` : ''}
       </div>` : ''}
@@ -473,6 +471,24 @@ document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
 const filterSlotEl = document.getElementById('filterSlotSelect');
 if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+
+function bindStatFilter(statId, filterVal) {
+  const box = document.getElementById(statId)?.closest('.stat-box');
+  if (!box) return;
+  box.style.cursor = 'pointer';
+  box.addEventListener('click', () => {
+    document.querySelector('.tab-btn[data-tab="orders"]')?.click();
+    const sel = document.getElementById('filterStatusSelect');
+    if (sel) {
+      sel.value = filterVal;
+      if (snapshot) renderOrdersList(snapshot.orders || []);
+    }
+    document.getElementById('ordersContainer')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+}
+bindStatFilter('stPending', 'KITCHEN_ACTIVE');
+bindStatFilter('stPreparing', 'KITCHEN_ACTIVE');
+bindStatFilter('stReady', 'COMPLETED');
 
 loadLoginHotels();
 if (kitchenToken) {
