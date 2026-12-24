@@ -212,10 +212,21 @@ function renderDashboard() {
   // Apply role-based UI visibility
   const menuTabBtn = document.querySelector('.tab-btn[data-tab="menu"]');
   const settingsTabBtn = document.querySelector('.tab-btn[data-tab="settings"]');
+  const tabsBar = document.querySelector('.tabs');
   const dishTallyPanel = document.getElementById('dishTallyGrid')?.closest('.panel');
+  const ordersPanel = document.getElementById('ordersContainer')?.closest('.panel');
+  const stPendingBox = document.getElementById('stPending')?.closest('.stat-box');
+  const stPrepBox = document.getElementById('stPreparing')?.closest('.stat-box');
+  const stReadyBox = document.getElementById('stReady')?.closest('.stat-box');
+
+  if (tabsBar) tabsBar.style.display = staffRole === 'cashier' ? 'none' : '';
   if (menuTabBtn) menuTabBtn.style.display = staffRole === 'cashier' ? 'none' : '';
   if (settingsTabBtn) settingsTabBtn.style.display = staffRole === 'manager' ? '' : 'none';
   if (dishTallyPanel) dishTallyPanel.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (ordersPanel) ordersPanel.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (stPendingBox) stPendingBox.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (stPrepBox) stPrepBox.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (stReadyBox) stReadyBox.style.display = staffRole === 'cashier' ? 'none' : '';
   if (staffRole === 'cashier' && document.getElementById('tabOrders').style.display === 'none') {
     document.querySelector('.tab-btn[data-tab="orders"]')?.click();
   }
@@ -228,30 +239,31 @@ function renderDashboard() {
   const awaitOrders = (orders || []).filter(o => o.status === 'AWAITING_PAYMENT');
   const verifyPanel = document.getElementById('verifyPayPanel');
   const verifyCont = document.getElementById('verifyPayContainer');
-  if (awaitOrders.length > 0 && staffRole !== 'kitchen') {
+  if (staffRole !== 'kitchen' && (awaitOrders.length > 0 || staffRole === 'cashier')) {
     verifyPanel.style.display = 'block';
-    verifyCont.innerHTML = awaitOrders.map(o => `
-      <div class="order-card AWAITING_PAYMENT">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span style="background:#b45309; color:#ffffff; padding:4px 12px; border-radius:8px; font-weight:900; font-size:16px; letter-spacing:0.03em;">ተራ ${escapeHtml(o.pickupCode)}</span>
-            <strong style="font-size:15px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
-            ${o.customerPhone ? `<span style="color:#71717a; font-size:12.5px;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
+    if (awaitOrders.length === 0) {
+      verifyCont.innerHTML = '<div style="padding:20px; text-align:center; color:#71717a; font-size:13px;">✅ ክፍያ የሚጠብቅ ትዕዛዝ የለም</div>';
+    } else {
+      verifyCont.innerHTML = awaitOrders.map(o => `
+        <div class="order-card" style="border-left: 4px solid #1e3a8a; background: #ffffff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span style="background:#1e3a8a; color:#ffffff; padding:3px 10px; border-radius:7px; font-weight:800; font-size:14px;">ተራ ${escapeHtml(o.pickupCode)}</span>
+              <strong style="font-size:14.5px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+              ${o.customerPhone ? `<span style="color:#71717a; font-size:12px;">${escapeHtml(o.customerPhone)}</span>` : ''}
+            </div>
+            <span style="font-weight:800; color:#1e3a8a; font-size:15px;">${Number(o.total).toLocaleString()} ETB</span>
           </div>
-          <span style="font-weight:800; color:#1e3a8a; font-size:16px;">${Number(o.total).toLocaleString()} ETB</span>
+          <div style="margin:7px 0 10px; font-size:12.5px; color:#3f3f46;">
+            <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN: <strong style="color:#18181b;">${escapeHtml(o.paymentRef || '—')}</strong> • ${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(', ')}
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ አረጋግጥ</button>
+            <button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'PAYMENT_REJECTED')">❌ ውድቅ</button>
+          </div>
         </div>
-        <div style="margin:8px 0; background:#fef3c7; border:1px solid #fcd34d; border-radius:9px; padding:8px 11px; font-size:12.5px; color:#78350f;">
-          💳 <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN ID: <strong style="color:#92400e; font-size:13.5px;">${escapeHtml(o.paymentRef || '—')}</strong> • ${svcBadge(o)}
-        </div>
-        <div style="font-size:13px; color:#3f3f46; margin-bottom:10px; font-weight:600;">
-          ${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(' • ')}
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ ክፍያ ገብቷል — ወጥ ቤት ላክ</button>
-          <button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'PAYMENT_REJECTED')">❌ ክፍያ የለም (ውድቅ)</button>
-        </div>
-      </div>
-    `).join('');
+      `).join('');
+    }
   } else {
     verifyPanel.style.display = 'none';
     verifyCont.innerHTML = '';
