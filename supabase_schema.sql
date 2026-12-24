@@ -18,6 +18,8 @@ create table if not exists public.mesaye_restaurants (
   cashier_pin text default '1111',
   chef_pin text default '2222',
   active boolean default true,
+  monthly_fee integer default 500,
+  subscription_expires_at text default '',
   time_slots jsonb default '[]'::jsonb,
   menu jsonb default '[]'::jsonb,
   updated_at timestamptz default now()

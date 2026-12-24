@@ -395,6 +395,17 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
             return sendJson(res, 400, { success: false, message: err.message });
           }
         }
+
+        if (pathname === '/api/super/restaurants/renew' && method === 'POST') {
+          const body = await readBody(req);
+          try {
+            const rest = store.renewSubscription(body.slug, body.days || 30, body.monthlyFee);
+            await store.persistRestaurantBySlug(rest.slug);
+            return sendJson(res, 200, { success: true, restaurant: rest });
+          } catch (err) {
+            return sendJson(res, 400, { success: false, message: err.message });
+          }
+        }
       }
 
       // Clean shareable hotel URLs: /r/:slug serves customer app

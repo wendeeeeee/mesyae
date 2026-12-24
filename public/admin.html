@@ -219,6 +219,8 @@
         <input type="text" id="newPin" class="input" placeholder="Manager PIN (e.g. 2468)">
         <input type="text" id="newCashierPin" class="input" placeholder="Cashier PIN (ነባሪ 1111)">
         <input type="text" id="newChefPin" class="input" placeholder="Kitchen PIN (ነባሪ 2222)">
+        <input type="number" id="newMonthlyFee" class="input" placeholder="ወርሃዊ ክፍያ (ETB, ነባሪ 500)">
+        <input type="number" id="newSubDays" class="input" placeholder="የSubscription ቀን (ነባሪ 30)">
       </div>
       <button type="button" id="createRestBtn" class="btn btn-green" style="margin-top: 12px; padding: 10px 18px;">✅ ሆቴል
         ፍጠር</button>
@@ -243,6 +245,21 @@
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    const ETH_MONTHS = ['መስከረም','ጥቅምት','ኅዳር','ታኅሣሥ','ጥር','የካቲት','መጋቢት','ሚያዝያ','ግንቦት','ሰኔ','ሐምሌ','ነሐሴ','ጳጉሜ'];
+    function toEthDateStr(ymd) {
+      const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return '';
+      const Y = parseInt(m[1], 10), M = parseInt(m[2], 10), D = parseInt(m[3], 10);
+      const a = Math.floor((14 - M) / 12), y = Y + 4800 - a, mo = M + 12 * a - 3;
+      const jdn = D + Math.floor((153 * mo + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+      const r = (jdn - 1723856) % 1461;
+      const n = (r % 365) + 365 * Math.floor(r / 1460);
+      const year = 4 * Math.floor((jdn - 1723856) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460);
+      const month = Math.floor(n / 30) + 1;
+      const day = (n % 30) + 1;
+      return `${ETH_MONTHS[month - 1] || ''} ${day}, ${year} ዓ.ም.`;
+    }
+
     async function superFetch(url, opts = {}) {
       const headers = { ...(opts.headers || {}), 'x-super-token': superToken };
       const res = await fetch(url, { ...opts, headers });
@@ -262,30 +279,51 @@
       const data = await res.json();
       if (!data.success) return;
       const el = document.getElementById('restList');
-      el.innerHTML = (data.restaurants || []).map(r => `
+      el.innerHTML = (data.restaurants || []).map(r => {
+        const expText = r.subscriptionExpiresAt
+          ? (r.isExpired
+            ? `🔴 ጊዜው አልቋል (${toEthDateStr(r.subscriptionExpiresAt)})`
+            : `📅 እስከ: ${toEthDateStr(r.subscriptionExpiresAt)} (${r.daysLeft} ቀን ቀረው)`)
+          : '♾️ ገደብ የሌለው (Unlimited)';
+        const isLive = r.active && !r.isExpired;
+        return `
         <div class="rest-card">
           <div>
             <div style="font-weight:800; font-size:15px; color:#18181b;">
               🏨 ${esc(r.name)}
-              <span class="status-pill ${r.active ? 'active' : 'inactive'}">${r.active ? 'Active' : 'Suspended'}</span>
+              <span class="status-pill ${isLive ? 'active' : 'inactive'}">${isLive ? 'Active' : (r.isExpired ? 'Expired' : 'Suspended')}</span>
             </div>
             <div style="font-size:12px; color:#71717a; margin-top:4px;">
-              📍 ${esc(r.area || '—')} • Link: <code style="background:#f4f4f5; padding:1px 5px; border-radius:5px;">/r/${esc(r.slug)}</code> • Telebirr: ${esc(r.telebirrNumber || '—')}
+              📍 ${esc(r.area || '—')} • Link: <code style="background:#f4f4f5; padding:1px 5px; border-radius:5px;">/r/${esc(r.slug)}</code> • 💳 ወርሃዊ: <strong>${Number(r.monthlyFee || 500).toLocaleString()} ETB</strong>
             </div>
-            <div style="font-size:12.5px; color:#3f3f46; margin-top:6px;">
-              📦 የዛሬ ትዕዛዝ: <strong>${r.todayOrderCount}</strong> • 💰 የዛሬ የተረጋገጠ ገቢ: <strong style="color:#1e3a8a;">${Number(r.verifiedRevenueToday || 0).toLocaleString()} ETB</strong> • ጠቅላላ: ${Number(r.verifiedRevenueAll || 0).toLocaleString()} ETB
+            <div style="font-size:12px; color:${r.isExpired ? '#b91c1c' : '#1e3a8a'}; font-weight:700; margin-top:4px;">
+              ${expText}
+            </div>
+            <div style="font-size:12.5px; color:#3f3f46; margin-top:5px;">
+              📦 የዛሬ ትዕዛዝ: <strong>${r.todayOrderCount}</strong> • 💰 የዛሬ ሽያጭ: <strong style="color:#1e3a8a;">${Number(r.verifiedRevenueToday || 0).toLocaleString()} ETB</strong> • ጠቅላላ: ${Number(r.verifiedRevenueAll || 0).toLocaleString()} ETB
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <a href="/r/${esc(r.slug)}" target="_blank" class="btn btn-gray" style="text-decoration:none;">🌐 Menu</a>
             <a href="/kitchen.html?r=${esc(r.slug)}" target="_blank" class="btn btn-gray" style="text-decoration:none;">👨‍🍳 Kitchen</a>
+            <button type="button" class="btn btn-green" onclick="renewSub('${esc(r.slug)}', 30)">➕ 1 ወር (+30 ቀን)</button>
             <button type="button" class="btn ${r.active ? 'btn-red' : 'btn-green'}" onclick="toggleHotel('${esc(r.slug)}', ${!r.active})">
               ${r.active ? '⏸️ Suspend' : '▶️ Activate'}
             </button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
+
+    window.renewSub = async function (slug, days) {
+      const res = await superFetch('/api/super/restaurants/renew', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, days })
+      });
+      if (res && res.ok) loadOverview();
+    };
 
     window.toggleHotel = async function (slug, active) {
       const res = await superFetch('/api/super/restaurants/toggle', {
@@ -334,13 +372,15 @@
           cbeAccount: document.getElementById('newCbe').value,
           kitchenPin: document.getElementById('newPin').value || '1234',
           cashierPin: document.getElementById('newCashierPin').value || '1111',
-          chefPin: document.getElementById('newChefPin').value || '2222'
+          chefPin: document.getElementById('newChefPin').value || '2222',
+          monthlyFee: document.getElementById('newMonthlyFee').value || 500,
+          subscriptionDays: document.getElementById('newSubDays').value || 30
         })
       });
       if (!res) return;
       const data = await res.json();
       if (res.ok && data.success) {
-        ['newName', 'newSlug', 'newArea', 'newTelebirr', 'newCbe', 'newPin', 'newCashierPin', 'newChefPin'].forEach(id => { document.getElementById(id).value = ''; });
+        ['newName', 'newSlug', 'newArea', 'newTelebirr', 'newCbe', 'newPin', 'newCashierPin', 'newChefPin', 'newMonthlyFee', 'newSubDays'].forEach(id => { document.getElementById(id).value = ''; });
         loadOverview();
       } else {
         errEl.textContent = data.message || 'ስህተት ተከስቷል';
