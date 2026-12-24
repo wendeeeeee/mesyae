@@ -6,6 +6,29 @@ let stream = null;
 let knownOrderStatuses = new Map();
 let hasInitializedOrders = false;
 let notifTimer = null;
+let ordersPage = 1;
+const ORDERS_PAGE_SIZE = 9;
+
+function syncNotifBtnLabel() {
+  const btn = document.getElementById('enableNotifBtn');
+  if (!btn) return;
+  if ('Notification' in window && Notification.permission === 'granted') {
+    btn.textContent = '🔔 ማንቂያ (በርቷል)';
+  } else {
+    btn.textContent = '🔕 ማንቂያ አንቃ';
+  }
+}
+
+document.getElementById('enableNotifBtn')?.addEventListener('click', async () => {
+  try {
+    if ('Notification' in window && Notification.permission !== 'granted') {
+      await Notification.requestPermission();
+    }
+  } catch (e) { }
+  syncNotifBtnLabel();
+  showStaffNotification('🔔 ማንቂያ በርቷል', 'አዲስ ትዕዛዝ ሲመጣ ወዲያውኑ ያሳውቅዎታል');
+});
+syncNotifBtnLabel();
 
 function showStaffNotification(title, body) {
   playDingSound();
@@ -557,6 +580,24 @@ function renderOrdersList(orders) {
     return true;
   });
 
+  const pagerEl = document.getElementById('ordersPager');
+  const pageInfoEl = document.getElementById('ordersPageInfo');
+  const prevBtn = document.getElementById('ordersPrevBtn');
+  const nextBtn = document.getElementById('ordersNextBtn');
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PAGE_SIZE));
+  if (ordersPage > totalPages) ordersPage = totalPages;
+  if (ordersPage < 1) ordersPage = 1;
+  const pageOrders = filtered.slice((ordersPage - 1) * ORDERS_PAGE_SIZE, ordersPage * ORDERS_PAGE_SIZE);
+
+  if (pagerEl && pageInfoEl && prevBtn && nextBtn) {
+    pagerEl.style.display = totalPages > 1 ? 'flex' : 'none';
+    pageInfoEl.textContent = `ገጽ ${ordersPage} / ${totalPages} (${filtered.length} ትዕዛዝ)`;
+    prevBtn.disabled = ordersPage <= 1;
+    nextBtn.disabled = ordersPage >= totalPages;
+    prevBtn.style.opacity = prevBtn.disabled ? '0.45' : '1';
+    nextBtn.style.opacity = nextBtn.disabled ? '0.45' : '1';
+  }
+
   // Delivered Dishes Report (for Kitchen & Manager)
   const reportBox = document.getElementById('deliveredReportBox');
   if (reportBox) {
@@ -617,9 +658,9 @@ function renderOrdersList(orders) {
 
   if (serviceFilter === 'ALL') {
     const groups = [
-      { key: 'dine_in', title: '🪑 እዚያው', items: filtered.filter(o => (o.serviceType || 'dine_in') === 'dine_in') },
-      { key: 'takeaway', title: '🥡 ይዤ', items: filtered.filter(o => o.serviceType === 'takeaway') },
-      { key: 'delivery', title: '🛵 ቢሮ', items: filtered.filter(o => o.serviceType === 'delivery') }
+      { key: 'dine_in', title: '🪑 እዚያው', items: pageOrders.filter(o => (o.serviceType || 'dine_in') === 'dine_in') },
+      { key: 'takeaway', title: '🥡 ይዤ', items: pageOrders.filter(o => o.serviceType === 'takeaway') },
+      { key: 'delivery', title: '🛵 ቢሮ', items: pageOrders.filter(o => o.serviceType === 'delivery') }
     ];
     container.innerHTML = `
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;">
@@ -635,7 +676,7 @@ function renderOrdersList(orders) {
       </div>
     `;
   } else {
-    container.innerHTML = filtered.map(renderOrderCard).join('');
+    container.innerHTML = pageOrders.map(renderOrderCard).join('');
   }
 }
 
@@ -795,8 +836,15 @@ document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
 const filterSlotEl = document.getElementById('filterSlotSelect');
 if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 const filterServiceEl = document.getElementById('filterServiceSelect');
-if (filterServiceEl) filterServiceEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
-document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+if (filterServiceEl) filterServiceEl.addEventListener('change', () => { ordersPage = 1; if (snapshot) renderOrdersList(snapshot.orders || []); });
+document.getElementById('filterStatusSelect').addEventListener('change', () => { ordersPage = 1; if (snapshot) renderOrdersList(snapshot.orders || []); });
+document.getElementById('ordersPrevBtn')?.addEventListener('click', () => {
+  if (ordersPage > 1) { ordersPage -= 1; if (snapshot) renderOrdersList(snapshot.orders || []); }
+});
+document.getElementById('ordersNextBtn')?.addEventListener('click', () => {
+  ordersPage += 1;
+  if (snapshot) renderOrdersList(snapshot.orders || []);
+});
 
 let viewEthYear = 2019;
 let viewEthMonth = 4;
