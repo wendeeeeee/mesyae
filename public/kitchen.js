@@ -699,7 +699,17 @@ function fillSettingsForm(s) {
   document.getElementById('setTelebirr').value = s.telebirrNumber || '';
   document.getElementById('setCbe').value = s.cbeAccount || '';
   document.getElementById('setDeliveryFee').value = s.deliveryFee ?? 20;
-  document.getElementById('setCutoffTime').value = s.cutoffTime || '11:30';
+  const cutoffSel = document.getElementById('setCutoffTime');
+  const cutoffVal = s.cutoffTime || '11:30';
+  if (cutoffSel) {
+    if (!Array.from(cutoffSel.options).some(o => o.value === cutoffVal)) {
+      const opt = document.createElement('option');
+      opt.value = cutoffVal;
+      opt.textContent = formatEthiopianTime(cutoffVal);
+      cutoffSel.appendChild(opt);
+    }
+    cutoffSel.value = cutoffVal;
+  }
   document.getElementById('setEnforceCutoff').checked = !!s.enforceCutoff;
   document.getElementById('setAllowCash').checked = !!s.allowCash;
 }
