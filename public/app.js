@@ -195,6 +195,7 @@ function renderHotelsDirectory() {
         window.history.replaceState({}, '', `/r/${encodeURIComponent(nextSlug)}`);
       }
       loadPublicInfo();
+renderRecentOrders();
     });
   });
 }
@@ -606,6 +607,86 @@ function renderActiveOrder(order) {
       </div>
     </div>
   `;
+
+  saveRecentOrder(order, itemsSummary);
+  renderRecentOrders();
+}
+
+const SHORT_STATUS_LABELS = {
+  AWAITING_PAYMENT: '💳 ክፍያ',
+  PENDING: '⏳ ተቀብሏል',
+  PREPARING: '👨‍🍳 እየተሠራ',
+  READY: '✅ የተረከበ',
+  COMPLETED: '📦 ተረክቧል',
+  PAYMENT_REJECTED: '❌ ውድቅ',
+  CANCELLED: '❌ ተሰርዟል'
+};
+
+function getRecentOrders() {
+  try {
+    const raw = localStorage.getItem('mesaye_recent_orders');
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveRecentOrder(order, itemsSummary) {
+  if (!order || !order.id) return;
+  const list = getRecentOrders().filter(x => x.id !== order.id);
+  list.unshift({
+    id: order.id,
+    pickupCode: order.pickupCode,
+    itemsSummary: itemsSummary || '',
+    total: Number(order.total || 0),
+    status: order.status || 'AWAITING_PAYMENT'
+  });
+  try {
+    localStorage.setItem('mesaye_recent_orders', JSON.stringify(list.slice(0, 10)));
+  } catch (e) { }
+}
+
+function renderRecentOrders() {
+  const card = document.getElementById('recentOrdersCard');
+  const listEl = document.getElementById('recentOrdersList');
+  if (!card || !listEl) return;
+  const list = getRecentOrders();
+  if (list.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  listEl.innerHTML = list.map(o => `
+    <button type="button" data-recent-id="${escapeHtml(o.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; cursor:pointer;">
+      <div style="min-width:0;">
+        <span style="display:inline-block; background:#1e3a8a; color:#fff; font-weight:800; font-size:12px; padding:2px 8px; border-radius:6px; margin-right:6px;">${escapeHtml(o.pickupCode)}</span>
+        <span style="font-size:12.5px; font-weight:700; color:#18181b;">${escapeHtml(o.itemsSummary)}</span>
+      </div>
+      <div style="flex-shrink:0; text-align:right;">
+        <div style="font-size:12px; font-weight:800; color:#1e3a8a;">${Number(o.total || 0).toLocaleString()} ETB</div>
+        <div style="font-size:11px; font-weight:700; color:#52525b;">${SHORT_STATUS_LABELS[o.status] || escapeHtml(o.status)}</div>
+      </div>
+    </button>
+  `).join('');
+
+  listEl.querySelectorAll('[data-recent-id]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-recent-id');
+      if (!id) return;
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(id)}`);
+        const d = await res.json();
+        if (d && d.success && d.order) {
+          renderActiveOrder(d.order);
+          subscribeToOrder(d.order.id);
+          goToStep('receipt');
+        } else {
+          alert('ይህ ትዕዛዝ በሰርቨሩ ላይ አልተገኘም');
+        }
+      } catch (e) { }
+    });
+  });
 }
 
 function subscribeToOrder(orderId) {
@@ -722,6 +803,7 @@ if (refreshMyOrderBtn) {
 }
 
 loadPublicInfo();
+renderRecentOrders();
 if (state.activeOrderId) {
   fetch(`/api/orders/${encodeURIComponent(state.activeOrderId)}`)
     .then(r => r.json())
