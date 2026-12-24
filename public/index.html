@@ -36,17 +36,7 @@
         <div class="hotel-grid" id="hotelGrid"></div>
       </section>
 
-      <div class="sticky-cart-bar" id="stickyCartBar">
-        <div class="sticky-cart-inner">
-          <div style="min-width: 0; flex: 1;">
-            <div class="order-pills" id="stickyCartItems"></div>
-            <div style="font-size: 15.5px; font-weight: 800; color: #1e3a8a; margin-top: 6px;" id="stickyCartText">0 ETB</div>
-          </div>
-          <button type="button" class="sticky-go-btn" id="scrollToCheckoutBtn">ቀጥል →</button>
-        </div>
-      </div>
-
-      <section class="card">
+      <section class="card" style="padding: 12px 14px;">
         <div class="cat-tabs" id="catTabs">
           <button type="button" class="cat-tab active" data-cat="ALL">ሁሉም</button>
           <button type="button" class="cat-tab" data-cat="ጾም">ጾም</button>
@@ -56,10 +46,17 @@
         <div class="menu-grid" id="menuGrid">
           <div style="color: #71717a; font-size: 13px;">በመጫን ላይ...</div>
         </div>
-        <div class="nav-row" id="menuBottomNextRow" style="display: none;">
-          <button type="button" class="submit-btn" id="menuBottomNextBtn">ቀጥል →</button>
-        </div>
       </section>
+
+      <div class="sticky-cart-bar" id="stickyCartBar">
+        <div class="sticky-cart-inner">
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 14.5px; font-weight: 800; color: #ffffff;" id="stickyCartText">0 ETB</div>
+            <div class="order-pills" id="stickyCartItems" style="margin-top: 2px;"></div>
+          </div>
+          <button type="button" class="sticky-go-btn" id="scrollToCheckoutBtn">ቀጥል →</button>
+        </div>
+      </div>
     </div>
 
     <!-- PAGE 2: Customer Details -->
