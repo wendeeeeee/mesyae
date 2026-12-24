@@ -547,8 +547,10 @@ function renderFullReport(snap) {
 function renderOrdersList(orders) {
   const container = document.getElementById('ordersContainer');
   const statusFilter = document.getElementById('filterStatusSelect').value;
+  const serviceFilter = document.getElementById('filterServiceSelect')?.value || 'ALL';
 
   const filtered = orders.filter(o => {
+    if (serviceFilter !== 'ALL' && (o.serviceType || 'dine_in') !== serviceFilter) return false;
     if (statusFilter === 'KITCHEN_ACTIVE') return ['PENDING', 'PREPARING', 'READY'].includes(o.status);
     if (statusFilter === 'COMPLETED') return o.status === 'READY' || o.status === 'COMPLETED';
     if (statusFilter === 'REJECTED') return o.status === 'PAYMENT_REJECTED' || o.status === 'CANCELLED';
@@ -587,31 +589,54 @@ function renderOrdersList(orders) {
     return;
   }
 
-  container.innerHTML = filtered.map(o => `
+  const renderOrderCard = (o) => `
     <div class="order-card ${escapeHtml(o.status)}" style="background:#ffffff;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span style="background:#1e3a8a; color:#ffffff; padding:4px 11px; border-radius:8px; font-weight:800; font-size:15px;">ተራ ${escapeHtml(o.pickupCode)}</span>
-          <strong style="font-size:14.5px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
-          <span style="font-size:12px; color:#71717a;">• ${svcBadge(o)}</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span style="background:#1e3a8a; color:#ffffff; padding:3px 10px; border-radius:7px; font-weight:800; font-size:14px;">ተራ ${escapeHtml(o.pickupCode)}</span>
+          <strong style="font-size:14px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+          ${o.serviceType === 'delivery' && o.officeName ? `<span style="font-size:11.5px; color:#1e3a8a; font-weight:700;">• ${escapeHtml(o.officeName)}</span>` : ''}
         </div>
-        ${staffRole === 'manager' ? `<span style="font-weight:800; color:#1e3a8a; font-size:14.5px;">${Number(o.total).toLocaleString()} ETB</span>` : ''}
+        ${staffRole === 'manager' ? `<span style="font-weight:800; color:#1e3a8a; font-size:13.5px;">${Number(o.total).toLocaleString()} ETB</span>` : ''}
       </div>
 
-      <div style="margin:8px 0 10px; font-size:13.5px; color:#18181b; font-weight:600;">
-        ${(o.items || []).map(i => `<span style="margin-right:10px;"><strong>${i.qty}×</strong> ${escapeHtml(i.name)}</span>`).join('')}
+      <div style="margin:7px 0 9px; font-size:13px; color:#18181b; font-weight:600;">
+        ${(o.items || []).map(i => `<span style="margin-right:8px;"><strong>${i.qty}×</strong> ${escapeHtml(i.name)}</span>`).join('')}
         ${o.note ? `<div style="color:#b45309; font-size:12px; font-weight:600; margin-top:4px;">📝 ${escapeHtml(o.note)}</div>` : ''}
       </div>
 
       ${staffRole !== 'cashier' ? `
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
         ${o.status === 'PENDING' ? `<button type="button" class="btn btn-blue" onclick="setOrderStatus('${o.id}', 'PREPARING')">👨‍🍳 ጀምር</button>` : ''}
         ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'READY')">✅ የተረከበ</button>` : ''}
         ${o.status === 'READY' ? `<button type="button" class="btn btn-gray" onclick="setOrderStatus('${o.id}', 'COMPLETED')">📦 ተረክቧል</button>` : ''}
         ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'CANCELLED')">❌ ሰርዝ</button>` : ''}
       </div>` : ''}
     </div>
-  `).join('');
+  `;
+
+  if (serviceFilter === 'ALL') {
+    const groups = [
+      { key: 'dine_in', title: '🪑 እዚያው', items: filtered.filter(o => (o.serviceType || 'dine_in') === 'dine_in') },
+      { key: 'takeaway', title: '🥡 ይዤ', items: filtered.filter(o => o.serviceType === 'takeaway') },
+      { key: 'delivery', title: '🛵 ቢሮ', items: filtered.filter(o => o.serviceType === 'delivery') }
+    ];
+    container.innerHTML = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; align-items:start;">
+        ${groups.map(g => `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:13.5px; color:#18181b; margin-bottom:9px; padding-bottom:6px; border-bottom:1px solid #e2e8f0;">
+              <span>${g.title}</span>
+              <span style="background:#1e3a8a; color:#fff; font-size:11.5px; padding:2px 8px; border-radius:999px;">${g.items.length}</span>
+            </div>
+            ${g.items.length > 0 ? g.items.map(renderOrderCard).join('') : '<div style="text-align:center; padding:16px 6px; color:#94a3b8; font-size:12px;">ምንም የለም</div>'}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    container.innerHTML = filtered.map(renderOrderCard).join('');
+  }
 }
 
 window.setOrderStatus = async function (orderId, status) {
@@ -769,6 +794,8 @@ document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
 
 const filterSlotEl = document.getElementById('filterSlotSelect');
 if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+const filterServiceEl = document.getElementById('filterServiceSelect');
+if (filterServiceEl) filterServiceEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 
 let viewEthYear = 2019;
