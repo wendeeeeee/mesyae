@@ -287,6 +287,52 @@
       padding: 10px 14px;
       margin-bottom: 8px;
     }
+
+    .eth-cal-wrap { position: relative; display: inline-block; }
+    .eth-cal-popup {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 280px;
+      background: #ffffff;
+      border: 1px solid #d4d4d8;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+      padding: 12px;
+      z-index: 60;
+    }
+    .eth-cal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .eth-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      text-align: center;
+    }
+    .eth-cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: #71717a;
+      padding: 4px 0;
+    }
+    .eth-cal-day {
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      padding: 6px 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #18181b;
+      cursor: pointer;
+    }
+    .eth-cal-day:hover { background: #f1f5f9; }
+    .eth-cal-day.selected { background: #1e3a8a; color: #ffffff; font-weight: 800; }
+    .eth-cal-day.today { outline: 1.5px solid #1e3a8a; }
   </style>
 </head>
 
@@ -410,12 +456,22 @@
             <div style="font-weight: 800; font-size: 15px;">📊 የቀን ሙሉ ሪፖርት</div>
             <div id="reportEthDateLabel" style="font-size: 12.5px; font-weight: 700; color: #1e3a8a; margin-top: 2px;"></div>
           </div>
-          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-            <select id="ethMonthSelect" class="input" style="width: auto; padding: 6px 9px; font-size: 12.5px;"></select>
-            <select id="ethDaySelect" class="input" style="width: auto; padding: 6px 9px; font-size: 12.5px;"></select>
-            <input type="number" id="ethYearInput" class="input" style="width: 78px; padding: 6px 8px; font-size: 12.5px;" min="2015" max="2035">
-            <button type="button" id="ethTodayBtn" class="btn btn-gray" style="padding: 6px 10px;">ዛሬ</button>
-            <button type="button" id="printReportBtn" class="btn btn-gray" style="padding: 6px 10px;">🖨️ Print</button>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div class="eth-cal-wrap">
+              <button type="button" id="ethCalTrigger" class="btn btn-gray" style="background: #ffffff; padding: 7px 12px;">📅 ቀን ይምረጡ ▾</button>
+              <div id="ethCalPopup" class="eth-cal-popup">
+                <div class="eth-cal-head">
+                  <button type="button" id="ethCalPrev" class="btn btn-gray" style="padding: 4px 9px;">‹</button>
+                  <strong id="ethCalTitle" style="font-size: 13px; color: #18181b;"></strong>
+                  <button type="button" id="ethCalNext" class="btn btn-gray" style="padding: 4px 9px;">›</button>
+                </div>
+                <div class="eth-cal-grid" id="ethCalGrid"></div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 8px; padding-top: 6px; border-top: 1px solid #f4f4f5;">
+                  <button type="button" id="ethTodayBtn" class="btn btn-gray" style="padding: 4px 10px; font-size: 11.5px;">ዛሬ</button>
+                </div>
+              </div>
+            </div>
+            <button type="button" id="printReportBtn" class="btn btn-gray" style="padding: 7px 12px;">🖨️ Print</button>
           </div>
         </div>
         <div id="reportSummaryGrid" class="stats-row"></div>

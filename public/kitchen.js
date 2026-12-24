@@ -761,45 +761,85 @@ const filterSlotEl = document.getElementById('filterSlotSelect');
 if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 
+let viewEthYear = 2019;
+let viewEthMonth = 4;
+
 function syncEthPickerFromYmd(ymd) {
   const eth = gregorianYmdToEth(ymd);
-  const mSel = document.getElementById('ethMonthSelect');
-  const dSel = document.getElementById('ethDaySelect');
-  const yInp = document.getElementById('ethYearInput');
-  if (!eth || !mSel || !dSel || !yInp) return;
-
-  if (mSel.options.length === 0) {
-    mSel.innerHTML = ETH_MONTHS.map((name, idx) => `<option value="${idx + 1}">${name}</option>`).join('');
-  }
-  const maxDays = eth.month === 13 ? ((eth.year % 4 === 3) ? 6 : 5) : 30;
-  if (dSel.options.length !== maxDays) {
-    dSel.innerHTML = Array.from({ length: maxDays }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
-  }
-  mSel.value = String(eth.month);
-  dSel.value = String(Math.min(eth.day, maxDays));
-  yInp.value = String(eth.year);
+  if (!eth) return;
+  viewEthYear = eth.year;
+  viewEthMonth = eth.month;
+  const trigger = document.getElementById('ethCalTrigger');
+  if (trigger) trigger.textContent = `📅 ${eth.label} ▾`;
+  renderEthCalendarGrid();
 }
 
-function applyEthPickerChange() {
-  const mSel = document.getElementById('ethMonthSelect');
-  const dSel = document.getElementById('ethDaySelect');
-  const yInp = document.getElementById('ethYearInput');
-  if (!mSel || !dSel || !yInp) return;
-  const year = Math.max(2015, Math.min(2035, parseInt(yInp.value, 10) || 2019));
-  const month = Math.max(1, Math.min(13, parseInt(mSel.value, 10) || 1));
-  const maxDays = month === 13 ? ((year % 4 === 3) ? 6 : 5) : 30;
-  const day = Math.max(1, Math.min(maxDays, parseInt(dSel.value, 10) || 1));
-  selectedReportYmd = ethToGregorianYmd(year, month, day);
-  hasInitializedOrders = false;
-  knownOrderStatuses.clear();
-  loadDashboard();
+function renderEthCalendarGrid() {
+  const titleEl = document.getElementById('ethCalTitle');
+  const gridEl = document.getElementById('ethCalGrid');
+  if (!titleEl || !gridEl) return;
+
+  titleEl.textContent = `${ETH_MONTHS[viewEthMonth - 1] || ''} ${viewEthYear} ዓ.ም.`;
+  const maxDays = viewEthMonth === 13 ? ((viewEthYear % 4 === 3) ? 6 : 5) : 30;
+  const firstJdn = 1723856 + 365 * viewEthYear + Math.floor(viewEthYear / 4) + 30 * (viewEthMonth - 1);
+  const startDow = (firstJdn + 1) % 7; // 0 = Sunday
+
+  const selEth = gregorianYmdToEth(selectedReportYmd || (snapshot && snapshot.date));
+  const todayG = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const todayEth = gregorianYmdToEth(todayG);
+
+  const dows = ['እሑ', 'ሰኞ', 'ማክ', 'ረቡ', 'ሐሙ', 'ዓር', 'ቅዳ'];
+  let html = dows.map(d => `<div class="eth-cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+
+  for (let d = 1; d <= maxDays; d++) {
+    const isSel = selEth && selEth.year === viewEthYear && selEth.month === viewEthMonth && selEth.day === d;
+    const isToday = todayEth && todayEth.year === viewEthYear && todayEth.month === viewEthMonth && todayEth.day === d;
+    html += `<button type="button" class="eth-cal-day ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''}" data-eday="${d}">${d}</button>`;
+  }
+  gridEl.innerHTML = html;
+
+  gridEl.querySelectorAll('.eth-cal-day[data-eday]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const day = parseInt(btn.getAttribute('data-eday'), 10);
+      selectedReportYmd = ethToGregorianYmd(viewEthYear, viewEthMonth, day);
+      const popup = document.getElementById('ethCalPopup');
+      if (popup) popup.style.display = 'none';
+      hasInitializedOrders = false;
+      knownOrderStatuses.clear();
+      loadDashboard();
+    });
+  });
 }
 
-document.getElementById('ethMonthSelect')?.addEventListener('change', applyEthPickerChange);
-document.getElementById('ethDaySelect')?.addEventListener('change', applyEthPickerChange);
-document.getElementById('ethYearInput')?.addEventListener('change', applyEthPickerChange);
+const ethCalTrigger = document.getElementById('ethCalTrigger');
+const ethCalPopup = document.getElementById('ethCalPopup');
+if (ethCalTrigger && ethCalPopup) {
+  ethCalTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = ethCalPopup.style.display === 'block';
+    ethCalPopup.style.display = open ? 'none' : 'block';
+    if (!open) renderEthCalendarGrid();
+  });
+  ethCalPopup.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => { ethCalPopup.style.display = 'none'; });
+}
+
+document.getElementById('ethCalPrev')?.addEventListener('click', () => {
+  viewEthMonth -= 1;
+  if (viewEthMonth < 1) { viewEthMonth = 13; viewEthYear -= 1; }
+  renderEthCalendarGrid();
+});
+
+document.getElementById('ethCalNext')?.addEventListener('click', () => {
+  viewEthMonth += 1;
+  if (viewEthMonth > 13) { viewEthMonth = 1; viewEthYear += 1; }
+  renderEthCalendarGrid();
+});
+
 document.getElementById('ethTodayBtn')?.addEventListener('click', () => {
   selectedReportYmd = '';
+  if (ethCalPopup) ethCalPopup.style.display = 'none';
   hasInitializedOrders = false;
   knownOrderStatuses.clear();
   loadDashboard();
