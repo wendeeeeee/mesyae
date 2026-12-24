@@ -37,6 +37,46 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const ETH_MONTHS = [
+  'መስከረም', 'ጥቅምት', 'ኅዳር', 'ታኅሣሥ', 'ጥር', 'የካቲት',
+  'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰኔ', 'ሐምሌ', 'ነሐሴ', 'ጳጉሜ'
+];
+
+function gregorianYmdToEth(ymd) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const Y = parseInt(m[1], 10);
+  const M = parseInt(m[2], 10);
+  const D = parseInt(m[3], 10);
+  const a = Math.floor((14 - M) / 12);
+  const y = Y + 4800 - a;
+  const mo = M + 12 * a - 3;
+  const jdn = D + Math.floor((153 * mo + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  const r = (jdn - 1723856) % 1461;
+  const n = (r % 365) + 365 * Math.floor(r / 1460);
+  const year = 4 * Math.floor((jdn - 1723856) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460);
+  const month = Math.floor(n / 30) + 1;
+  const day = (n % 30) + 1;
+  return { year, month, day, label: `${ETH_MONTHS[month - 1] || ''} ${day}, ${year} ዓ.ም.` };
+}
+
+function ethToGregorianYmd(year, month, day) {
+  const jdn = 1723856 + 365 * year + Math.floor(year / 4) + 30 * (month - 1) + (day - 1);
+  let l = jdn + 68569;
+  const n = Math.floor((4 * l) / 146097);
+  l = l - Math.floor((146097 * n + 3) / 4);
+  const i = Math.floor((4000 * (l + 1)) / 1461001);
+  l = l - Math.floor((1461 * i) / 4) + 31;
+  const j = Math.floor((80 * l) / 2447);
+  const D = l - Math.floor((2447 * j) / 80);
+  l = Math.floor(j / 11);
+  const M = j + 2 - 12 * l;
+  const Y = 100 * (n - 49) + i + l;
+  return `${String(Y).padStart(4, '0')}-${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
+}
+
+let selectedReportYmd = '';
+
 function formatEthiopianTime(raw) {
   if (!raw) return '';
   const str = String(raw).trim();
@@ -124,14 +164,16 @@ async function kitchenFetch(url, options = {}) {
 
 async function loadDashboard() {
   if (!kitchenToken) return;
-  const dateEl = document.getElementById('reportDateInput');
-  const qs = (dateEl && dateEl.value) ? `?date=${encodeURIComponent(dateEl.value)}` : '';
+  const qs = selectedReportYmd ? `?date=${encodeURIComponent(selectedReportYmd)}` : '';
   const res = await kitchenFetch(`/api/kitchen/dashboard${qs}`);
   if (!res) return;
   const data = await res.json();
   if (data && data.success) {
     snapshot = data;
-    if (dateEl && !dateEl.value && data.date) dateEl.value = data.date;
+    if (!selectedReportYmd && data.date) {
+      selectedReportYmd = data.date;
+    }
+    syncEthPickerFromYmd(selectedReportYmd || data.date);
     renderDashboard();
   }
 }
@@ -241,7 +283,11 @@ function renderDashboard() {
   document.getElementById('stReady').textContent = counts.READY || 0;
   document.getElementById('stRev').textContent = `${Number(totalRevenue || 0).toLocaleString()} ETB`;
   document.getElementById('kRestTitle').textContent = `${roleNames[staffRole] || '👨‍🍳'} — ${(info && info.restaurantName) || 'ምሳዬ'}`;
-  document.getElementById('kDateSub').textContent = `📅 ቀን: ${snapshot.date} • መዝጊያ: ${formatEthiopianTime((info && info.cutoffTime) || '11:30')}`;
+  const ethDateObj = gregorianYmdToEth(snapshot.date);
+  const ethDateStr = ethDateObj ? ethDateObj.label : snapshot.date;
+  document.getElementById('kDateSub').textContent = `📅 ቀን: ${ethDateStr}`;
+  const repLbl = document.getElementById('reportEthDateLabel');
+  if (repLbl) repLbl.textContent = `📅 ${ethDateStr}`;
 
   // Detect new orders for Cashier & Kitchen notifications
   const alertCount = staffRole === 'cashier'
@@ -715,14 +761,49 @@ const filterSlotEl = document.getElementById('filterSlotSelect');
 if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 
-const reportDateInput = document.getElementById('reportDateInput');
-if (reportDateInput) {
-  reportDateInput.addEventListener('change', () => {
-    hasInitializedOrders = false;
-    knownOrderStatuses.clear();
-    loadDashboard();
-  });
+function syncEthPickerFromYmd(ymd) {
+  const eth = gregorianYmdToEth(ymd);
+  const mSel = document.getElementById('ethMonthSelect');
+  const dSel = document.getElementById('ethDaySelect');
+  const yInp = document.getElementById('ethYearInput');
+  if (!eth || !mSel || !dSel || !yInp) return;
+
+  if (mSel.options.length === 0) {
+    mSel.innerHTML = ETH_MONTHS.map((name, idx) => `<option value="${idx + 1}">${name}</option>`).join('');
+  }
+  const maxDays = eth.month === 13 ? ((eth.year % 4 === 3) ? 6 : 5) : 30;
+  if (dSel.options.length !== maxDays) {
+    dSel.innerHTML = Array.from({ length: maxDays }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  }
+  mSel.value = String(eth.month);
+  dSel.value = String(Math.min(eth.day, maxDays));
+  yInp.value = String(eth.year);
 }
+
+function applyEthPickerChange() {
+  const mSel = document.getElementById('ethMonthSelect');
+  const dSel = document.getElementById('ethDaySelect');
+  const yInp = document.getElementById('ethYearInput');
+  if (!mSel || !dSel || !yInp) return;
+  const year = Math.max(2015, Math.min(2035, parseInt(yInp.value, 10) || 2019));
+  const month = Math.max(1, Math.min(13, parseInt(mSel.value, 10) || 1));
+  const maxDays = month === 13 ? ((year % 4 === 3) ? 6 : 5) : 30;
+  const day = Math.max(1, Math.min(maxDays, parseInt(dSel.value, 10) || 1));
+  selectedReportYmd = ethToGregorianYmd(year, month, day);
+  hasInitializedOrders = false;
+  knownOrderStatuses.clear();
+  loadDashboard();
+}
+
+document.getElementById('ethMonthSelect')?.addEventListener('change', applyEthPickerChange);
+document.getElementById('ethDaySelect')?.addEventListener('change', applyEthPickerChange);
+document.getElementById('ethYearInput')?.addEventListener('change', applyEthPickerChange);
+document.getElementById('ethTodayBtn')?.addEventListener('click', () => {
+  selectedReportYmd = '';
+  hasInitializedOrders = false;
+  knownOrderStatuses.clear();
+  loadDashboard();
+});
 const printReportBtn = document.getElementById('printReportBtn');
 if (printReportBtn) {
   printReportBtn.addEventListener('click', () => window.print());

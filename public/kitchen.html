@@ -406,10 +406,16 @@
     <section id="tabReport" style="display: none;">
       <div class="panel" style="margin-bottom: 12px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-          <div style="font-weight: 800; font-size: 15px;">📊 የቀን ሙሉ ሪፖርት</div>
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <input type="date" id="reportDateInput" class="input" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
-            <button type="button" id="printReportBtn" class="btn btn-gray">🖨️ Print</button>
+          <div>
+            <div style="font-weight: 800; font-size: 15px;">📊 የቀን ሙሉ ሪፖርት</div>
+            <div id="reportEthDateLabel" style="font-size: 12.5px; font-weight: 700; color: #1e3a8a; margin-top: 2px;"></div>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <select id="ethMonthSelect" class="input" style="width: auto; padding: 6px 9px; font-size: 12.5px;"></select>
+            <select id="ethDaySelect" class="input" style="width: auto; padding: 6px 9px; font-size: 12.5px;"></select>
+            <input type="number" id="ethYearInput" class="input" style="width: 78px; padding: 6px 8px; font-size: 12.5px;" min="2015" max="2035">
+            <button type="button" id="ethTodayBtn" class="btn btn-gray" style="padding: 6px 10px;">ዛሬ</button>
+            <button type="button" id="printReportBtn" class="btn btn-gray" style="padding: 6px 10px;">🖨️ Print</button>
           </div>
         </div>
         <div id="reportSummaryGrid" class="stats-row"></div>
