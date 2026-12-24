@@ -131,8 +131,12 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
     const method = req.method.toUpperCase();
 
     try {
+      if (pathname.startsWith('/api/') && store.isSupabaseEnabled()) {
+        await store.syncFromSupabase();
+      }
+
       if (pathname === '/health' && method === 'GET') {
-        return sendJson(res, 200, { ok: true, service: 'lunch-preorder-multi' });
+        return sendJson(res, 200, { ok: true, service: 'lunch-preorder-multi', supabase: store.isSupabaseEnabled() });
       }
 
       // Public API: List all active hotels/restaurants
@@ -163,6 +167,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
         const body = await readBody(req);
         try {
           const order = store.createOrder(body);
+          await store.persistOrder(order);
           broadcastKitchenEvent(order.restaurantSlug, 'new_order', order);
           notifyKitchenTelegram(order);
           return sendJson(res, 200, { success: true, order });
@@ -276,6 +281,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           }
           try {
             const order = store.updateOrderStatus(slug, body.orderId, body.status);
+            await store.persistOrder(order);
             broadcastOrderUpdate(order);
             broadcastKitchenEvent(slug, 'order_updated', order);
             return sendJson(res, 200, { success: true, order });
@@ -288,6 +294,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           const body = await readBody(req);
           try {
             const item = store.toggleMenuItem(slug, body.itemId, body.available);
+            await store.persistRestaurantBySlug(slug);
             broadcastKitchenEvent(slug, 'menu_updated', item);
             return sendJson(res, 200, { success: true, item });
           } catch (err) {
@@ -299,6 +306,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           const body = await readBody(req);
           try {
             const item = store.addMenuItem(slug, body);
+            await store.persistRestaurantBySlug(slug);
             broadcastKitchenEvent(slug, 'menu_updated', item);
             return sendJson(res, 200, { success: true, item });
           } catch (err) {
@@ -310,6 +318,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           const body = await readBody(req);
           try {
             store.deleteMenuItem(slug, body.itemId);
+            await store.persistRestaurantBySlug(slug);
             broadcastKitchenEvent(slug, 'menu_updated', { deletedId: body.itemId });
             return sendJson(res, 200, { success: true });
           } catch (err) {
@@ -325,6 +334,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           const body = await readBody(req);
           try {
             const updated = store.updateRestaurantSettings(slug, body);
+            await store.persistRestaurantBySlug(slug);
             return sendJson(res, 200, { success: true, settings: updated });
           } catch (err) {
             return sendJson(res, 400, { success: false, message: err.message });
@@ -354,6 +364,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           const body = await readBody(req);
           try {
             const rest = store.createRestaurant(body);
+            await store.persistRestaurantBySlug(rest.slug);
             return sendJson(res, 200, { success: true, restaurant: rest });
           } catch (err) {
             return sendJson(res, 400, { success: false, message: err.message });
@@ -364,6 +375,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           const body = await readBody(req);
           try {
             const rest = store.toggleRestaurantActive(body.slug, body.active);
+            await store.persistRestaurantBySlug(rest.slug);
             return sendJson(res, 200, { success: true, restaurant: rest });
           } catch (err) {
             return sendJson(res, 400, { success: false, message: err.message });
