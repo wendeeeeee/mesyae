@@ -292,12 +292,10 @@ function renderMenu() {
       <div class="menu-item ${qty > 0 ? 'in-cart' : ''} ${isSoldOut ? 'sold-out' : ''}">
         <div class="item-top">
           <div class="item-emoji">${escapeHtml(item.emoji || '🍽️')}</div>
-          <div style="min-width: 0;">
-            <div class="item-name">${escapeHtml(shortName)}</div>
-            <div class="item-price">${Number(item.price).toLocaleString()} ETB</div>
-          </div>
+          <div class="item-name">${escapeHtml(shortName)}</div>
         </div>
         <div class="item-bottom">
+          <div class="item-price">${Number(item.price).toLocaleString()} ETB</div>
           ${isSoldOut
             ? '<span style="font-size:11px; font-weight:700; color:#b91c1c; background:#fef2f2; padding:4px 8px; border-radius:999px;">አልቋል</span>'
             : qty === 0
