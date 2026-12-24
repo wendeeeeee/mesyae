@@ -777,11 +777,14 @@ let viewEthMonth = 4;
 function syncEthPickerFromYmd(ymd) {
   const eth = gregorianYmdToEth(ymd);
   if (!eth) return;
-  viewEthYear = eth.year;
-  viewEthMonth = eth.month;
   const trigger = document.getElementById('ethCalTrigger');
   if (trigger) trigger.textContent = `📅 ${eth.label} ▾`;
-  renderEthCalendarGrid();
+  const popup = document.getElementById('ethCalPopup');
+  if (!popup || popup.style.display !== 'block') {
+    viewEthYear = eth.year;
+    viewEthMonth = eth.month;
+    renderEthCalendarGrid();
+  }
 }
 
 function renderEthCalendarGrid() {
