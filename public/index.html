@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>🍽️ ምሳዬ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e3a8a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8D%BD%EF%B8%8F%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -169,12 +170,15 @@
       </div>
     </details>
 
-    <section class="card" id="recentOrdersCard" style="display: none;">
-      <div class="card-title" style="margin-bottom: 8px;">
-        <span>🧾 የቅርብ ጊዜ ትዕዛዞች</span>
+    <details id="recentOrdersCard" style="display: none; background: #fff; border: 1px solid #e4e4e7; border-radius: 11px; padding: 9px 14px; font-size: 12px; color: #18181b;">
+      <summary style="cursor: pointer; font-weight: 800; color: #1e3a8a;">🧾 የቅርብ ጊዜ ትዕዛዞች (<span id="recentOrdersCount">0</span>)</summary>
+      <div id="recentOrdersList" style="display: flex; flex-direction: column; gap: 7px; margin-top: 10px;"></div>
+      <div id="recentOrdersPager" style="display: none; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #f4f4f5;">
+        <button type="button" id="recentPrevBtn" style="border: 1px solid #d4d4d8; background: #fff; color: #18181b; padding: 5px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;">‹ ቀዳሚ</button>
+        <span id="recentPageInfo" style="font-size: 11.5px; font-weight: 700; color: #71717a;">1 / 1</span>
+        <button type="button" id="recentNextBtn" style="border: 1px solid #d4d4d8; background: #fff; color: #18181b; padding: 5px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;">ቀጣይ ›</button>
       </div>
-      <div id="recentOrdersList" style="display: flex; flex-direction: column; gap: 7px;"></div>
-    </section>
+    </details>
 
     <footer class="footer-links">
       <a href="/kitchen.html" id="kitchenLinkEl">ወጥ ቤት</a>

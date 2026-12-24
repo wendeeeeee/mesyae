@@ -632,6 +632,9 @@ function getRecentOrders() {
   }
 }
 
+let recentPage = 1;
+const RECENT_PAGE_SIZE = 5;
+
 function saveRecentOrder(order, itemsSummary) {
   if (!order || !order.id) return;
   const list = getRecentOrders().filter(x => x.id !== order.id);
@@ -643,13 +646,19 @@ function saveRecentOrder(order, itemsSummary) {
     status: order.status || 'AWAITING_PAYMENT'
   });
   try {
-    localStorage.setItem('mesaye_recent_orders', JSON.stringify(list.slice(0, 10)));
+    localStorage.setItem('mesaye_recent_orders', JSON.stringify(list.slice(0, 30)));
   } catch (e) { }
+  recentPage = 1;
 }
 
 function renderRecentOrders() {
   const card = document.getElementById('recentOrdersCard');
   const listEl = document.getElementById('recentOrdersList');
+  const countEl = document.getElementById('recentOrdersCount');
+  const pagerEl = document.getElementById('recentOrdersPager');
+  const pageInfoEl = document.getElementById('recentPageInfo');
+  const prevBtn = document.getElementById('recentPrevBtn');
+  const nextBtn = document.getElementById('recentNextBtn');
   if (!card || !listEl) return;
   const list = getRecentOrders();
   if (list.length === 0) {
@@ -657,7 +666,15 @@ function renderRecentOrders() {
     return;
   }
   card.style.display = 'block';
-  listEl.innerHTML = list.map(o => `
+  if (countEl) countEl.textContent = list.length;
+
+  const totalPages = Math.max(1, Math.ceil(list.length / RECENT_PAGE_SIZE));
+  if (recentPage > totalPages) recentPage = totalPages;
+  if (recentPage < 1) recentPage = 1;
+  const start = (recentPage - 1) * RECENT_PAGE_SIZE;
+  const pageItems = list.slice(start, start + RECENT_PAGE_SIZE);
+
+  listEl.innerHTML = pageItems.map(o => `
     <button type="button" data-recent-id="${escapeHtml(o.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; cursor:pointer;">
       <div style="min-width:0;">
         <span style="display:inline-block; background:#1e3a8a; color:#fff; font-weight:800; font-size:12px; padding:2px 8px; border-radius:6px; margin-right:6px;">${escapeHtml(o.pickupCode)}</span>
@@ -669,6 +686,25 @@ function renderRecentOrders() {
       </div>
     </button>
   `).join('');
+
+  if (pagerEl && pageInfoEl && prevBtn && nextBtn) {
+    pagerEl.style.display = totalPages > 1 ? 'flex' : 'none';
+    pageInfoEl.textContent = `${recentPage} / ${totalPages}`;
+    prevBtn.disabled = recentPage <= 1;
+    nextBtn.disabled = recentPage >= totalPages;
+    prevBtn.style.opacity = prevBtn.disabled ? '0.45' : '1';
+    nextBtn.style.opacity = nextBtn.disabled ? '0.45' : '1';
+    if (!pagerEl.dataset.bound) {
+      pagerEl.dataset.bound = '1';
+      prevBtn.addEventListener('click', () => {
+        if (recentPage > 1) { recentPage -= 1; renderRecentOrders(); }
+      });
+      nextBtn.addEventListener('click', () => {
+        recentPage += 1;
+        renderRecentOrders();
+      });
+    }
+  }
 
   listEl.querySelectorAll('[data-recent-id]').forEach(btn => {
     btn.addEventListener('click', async () => {
