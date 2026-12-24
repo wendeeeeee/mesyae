@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#1e3a8a"/>
+  <!-- Fork (left) -->
+  <path d="M17 16v11a4 4 0 0 0 8 0V16M21 16v32" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Plate (center) -->
+  <circle cx="35" cy="34" r="11" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="35" cy="34" r="5.5" stroke="#93c5fd" stroke-width="2"/>
+  <!-- Knife (right) -->
+  <path d="M50 16v32M50 16c3 4 3 12 0 16" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
