@@ -241,7 +241,7 @@ function renderDashboard() {
           <span style="font-weight:800; color:#1e3a8a; font-size:16px;">${Number(o.total).toLocaleString()} ETB</span>
         </div>
         <div style="margin:8px 0; background:#fef3c7; border:1px solid #fcd34d; border-radius:9px; padding:8px 11px; font-size:12.5px; color:#78350f;">
-          💳 <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN ID: <strong style="color:#92400e; font-size:13.5px;">${escapeHtml(o.paymentRef || '—')}</strong> • ⏰ ${escapeHtml(formatEthiopianTime(o.timeSlot))} • ${svcBadge(o)}
+          💳 <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN ID: <strong style="color:#92400e; font-size:13.5px;">${escapeHtml(o.paymentRef || '—')}</strong> • ${svcBadge(o)}
         </div>
         <div style="font-size:13px; color:#3f3f46; margin-bottom:10px; font-weight:600;">
           ${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(' • ')}
@@ -267,14 +267,6 @@ function renderDashboard() {
     tallyGrid.innerHTML = '<span style="font-size:12.5px; color:#71717a;">አሁን መሠራት ያለበት የተረጋገጠ ትዕዛዝ የለም</span>';
   }
 
-  // Time-slot filter options
-  const slotSel = document.getElementById('filterSlotSelect');
-  const prevSlot = slotSel.value;
-  const slots = (settings && settings.timeSlots) || [];
-  slotSel.innerHTML = '<option value="ALL">ሁሉም ሰዓቶች</option>' +
-    slots.map(s => `<option value="${escapeHtml(s.label)}">${escapeHtml(formatEthiopianTime(s.label))}</option>`).join('');
-  slotSel.value = Array.from(slotSel.options).some(o => o.value === prevSlot) ? prevSlot : 'ALL';
-
   renderOrdersList(orders || []);
   renderMenuManage(menu || []);
   fillSettingsForm(settings || {});
@@ -282,13 +274,11 @@ function renderDashboard() {
 
 function renderOrdersList(orders) {
   const container = document.getElementById('ordersContainer');
-  const slotFilter = document.getElementById('filterSlotSelect').value;
   const statusFilter = document.getElementById('filterStatusSelect').value;
 
   const filtered = orders.filter(o => {
-    if (slotFilter !== 'ALL' && o.timeSlot !== slotFilter) return false;
     if (statusFilter === 'KITCHEN_ACTIVE') return ['PENDING', 'PREPARING', 'READY'].includes(o.status);
-    if (statusFilter === 'COMPLETED') return o.status === 'COMPLETED';
+    if (statusFilter === 'COMPLETED') return o.status === 'READY' || o.status === 'COMPLETED';
     if (statusFilter === 'REJECTED') return o.status === 'PAYMENT_REJECTED' || o.status === 'CANCELLED';
     return true;
   });
@@ -307,7 +297,6 @@ function renderOrdersList(orders) {
           ${o.customerPhone ? `<span style="color:#71717a; font-size:12.5px;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <span style="background:#f4f4f5; border:1px solid #e4e4e7; color:#3f3f46; padding:4px 9px; border-radius:8px; font-size:12px; font-weight:700;">⏰ ${escapeHtml(formatEthiopianTime(o.timeSlot))}</span>
           <span style="font-weight:800; color:#1e3a8a; font-size:15px;">${Number(o.total).toLocaleString()} ETB</span>
         </div>
       </div>
@@ -469,7 +458,8 @@ document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
   navigator.clipboard.writeText(txt).then(showCopyDone);
 });
 
-document.getElementById('filterSlotSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+const filterSlotEl = document.getElementById('filterSlotSelect');
+if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 
 loadLoginHotels();
