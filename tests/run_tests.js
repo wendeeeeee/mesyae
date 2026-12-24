@@ -1,3 +1,4 @@
+process.env.DISABLE_SUPABASE = '1';
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');

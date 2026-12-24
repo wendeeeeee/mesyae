@@ -53,7 +53,11 @@ create index if not exists idx_mesaye_orders_slug_date
 create index if not exists idx_mesaye_orders_phone
   on public.mesaye_orders (customer_phone);
 
--- Enable RLS and allow access (API uses Service Role Key or Anon Key)
+-- Enable RLS and grant privileges for PostgREST roles
+grant usage on schema public to anon, authenticated, service_role;
+grant all on table public.mesaye_restaurants to anon, authenticated, service_role;
+grant all on table public.mesaye_orders to anon, authenticated, service_role;
+
 alter table public.mesaye_restaurants enable row level security;
 alter table public.mesaye_orders enable row level security;
 
