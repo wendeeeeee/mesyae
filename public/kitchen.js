@@ -3,6 +3,29 @@ let kitchenSlug = sessionStorage.getItem('mesaye_kitchen_slug') || '';
 let staffRole = sessionStorage.getItem('mesaye_staff_role') || 'manager';
 let snapshot = null;
 let stream = null;
+let knownOrderStatuses = new Map();
+let hasInitializedOrders = false;
+let notifTimer = null;
+
+function showStaffNotification(title, body) {
+  playDingSound();
+  const toast = document.getElementById('notifToast');
+  const tTitle = document.getElementById('notifToastTitle');
+  const tBody = document.getElementById('notifToastBody');
+  if (toast && tTitle && tBody) {
+    tTitle.textContent = title;
+    tBody.textContent = body;
+    toast.style.display = 'block';
+    if (notifTimer) clearTimeout(notifTimer);
+    notifTimer = setTimeout(() => { toast.style.display = 'none'; }, 6000);
+    toast.onclick = () => { toast.style.display = 'none'; };
+  }
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body });
+    }
+  } catch (e) { }
+}
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';
@@ -127,6 +150,11 @@ function connectStream() {
 
 async function submitPinLogin() {
   if (pinErr) pinErr.style.display = 'none';
+  try {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  } catch (e) { }
   const slug = loginHotelSelect ? loginHotelSelect.value : '';
   const pin = pinInput ? pinInput.value.trim() : '';
   try {
@@ -146,6 +174,8 @@ async function submitPinLogin() {
       if (pinOverlay) pinOverlay.style.display = 'none';
       if (pinInput) pinInput.value = '';
       settingsInitialized = false;
+      knownOrderStatuses.clear();
+      hasInitializedOrders = false;
       await loadDashboard();
       connectStream();
     } else {
@@ -208,6 +238,36 @@ function renderDashboard() {
   document.getElementById('stRev').textContent = `${Number(totalRevenue || 0).toLocaleString()} ETB`;
   document.getElementById('kRestTitle').textContent = `${roleNames[staffRole] || '👨‍🍳'} — ${(info && info.restaurantName) || 'ምሳዬ'}`;
   document.getElementById('kDateSub').textContent = `📅 ቀን: ${snapshot.date} • መዝጊያ: ${formatEthiopianTime((info && info.cutoffTime) || '11:30')}`;
+
+  // Detect new orders for Cashier & Kitchen notifications
+  const alertCount = staffRole === 'cashier'
+    ? (counts.AWAITING_PAYMENT || 0)
+    : (staffRole === 'kitchen' ? (counts.PENDING || 0) : ((counts.AWAITING_PAYMENT || 0) + (counts.PENDING || 0)));
+  document.title = alertCount > 0 ? `(${alertCount}) 🔔 አዲስ ትዕዛዝ — ምሳዬ` : '👨‍🍳 ካሼር እና ወጥ ቤት — ምሳዬ';
+
+  if (!hasInitializedOrders) {
+    for (const o of (orders || [])) knownOrderStatuses.set(o.id, o.status);
+    hasInitializedOrders = true;
+  } else {
+    for (const o of (orders || [])) {
+      const prev = knownOrderStatuses.get(o.id);
+      if (prev !== o.status) {
+        knownOrderStatuses.set(o.id, o.status);
+        const itemsText = (o.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
+        if (o.status === 'AWAITING_PAYMENT' && !prev && staffRole !== 'kitchen') {
+          showStaffNotification(
+            `🔔 አዲስ ትዕዛዝ — ተራ ${o.pickupCode}`,
+            `${o.customerName} • ${Number(o.total).toLocaleString()} ETB (${itemsText})`
+          );
+        } else if (o.status === 'PENDING' && staffRole !== 'cashier') {
+          showStaffNotification(
+            `👨‍🍳 ወደ ወጥ ቤት — ተራ ${o.pickupCode}`,
+            `${o.customerName} • ${itemsText}`
+          );
+        }
+      }
+    }
+  }
 
   // Apply role-based UI visibility
   const menuTabBtn = document.querySelector('.tab-btn[data-tab="menu"]');
@@ -560,4 +620,4 @@ if (kitchenToken) {
   loadDashboard();
   connectStream();
 }
-setInterval(() => { if (kitchenToken) loadDashboard(); }, 20000);
+setInterval(() => { if (kitchenToken) loadDashboard(); }, 5000);
