@@ -1,0 +1,410 @@
+{
+  "restaurants": [
+    {
+      "id": "rest_enat",
+      "slug": "enat",
+      "name": "እናት ሆቴል (Enat Hotel)",
+      "area": "ቦሌ / አትላስ (Bole Atlas)",
+      "subtitle": "የምሳ ሰዓት ቅድመ-ትዕዛዝ — ሳይጠብቁ በሰዓቱ ይመገቡ!",
+      "phone": "0911000000",
+      "telebirrNumber": "0911000000",
+      "cbeAccount": "1000123456789",
+      "deliveryFee": 20,
+      "cutoffTime": "11:30",
+      "enforceCutoff": false,
+      "allowCash": false,
+      "kitchenPin": "1234",
+      "active": true,
+      "timeSlots": [
+        {
+          "id": "asap",
+          "label": "አሁን (በፍጥነት)"
+        },
+        {
+          "id": "07:00",
+          "label": "ጠዋት 1:00 ሰዓት"
+        },
+        {
+          "id": "07:30",
+          "label": "ጠዋት 1:30 ሰዓት"
+        },
+        {
+          "id": "08:00",
+          "label": "ጠዋት 2:00 ሰዓት"
+        },
+        {
+          "id": "08:30",
+          "label": "ጠዋት 2:30 ሰዓት"
+        },
+        {
+          "id": "09:00",
+          "label": "ጠዋት 3:00 ሰዓት"
+        },
+        {
+          "id": "09:30",
+          "label": "ጠዋት 3:30 ሰዓት"
+        },
+        {
+          "id": "10:00",
+          "label": "ጠዋት 4:00 ሰዓት"
+        },
+        {
+          "id": "10:30",
+          "label": "ጠዋት 4:30 ሰዓት"
+        },
+        {
+          "id": "11:00",
+          "label": "ጠዋት 5:00 ሰዓት"
+        },
+        {
+          "id": "11:30",
+          "label": "ጠዋት 5:30 ሰዓት"
+        },
+        {
+          "id": "12:00",
+          "label": "ቀን 6:00 ሰዓት"
+        },
+        {
+          "id": "12:15",
+          "label": "ቀን 6:15 ሰዓት"
+        },
+        {
+          "id": "12:30",
+          "label": "ቀን 6:30 ሰዓት"
+        },
+        {
+          "id": "12:45",
+          "label": "ቀን 6:45 ሰዓት"
+        },
+        {
+          "id": "13:00",
+          "label": "ቀን 7:00 ሰዓት"
+        },
+        {
+          "id": "13:15",
+          "label": "ቀን 7:15 ሰዓት"
+        },
+        {
+          "id": "13:30",
+          "label": "ቀን 7:30 ሰዓት"
+        },
+        {
+          "id": "14:00",
+          "label": "ቀን 8:00 ሰዓት"
+        },
+        {
+          "id": "15:00",
+          "label": "ቀን 9:00 ሰዓት"
+        },
+        {
+          "id": "16:00",
+          "label": "ቀን 10:00 ሰዓት"
+        },
+        {
+          "id": "17:00",
+          "label": "ቀን 11:00 ሰዓት"
+        },
+        {
+          "id": "18:00",
+          "label": "ምሽት 12:00 ሰዓት"
+        },
+        {
+          "id": "18:30",
+          "label": "ምሽት 12:30 ሰዓት"
+        },
+        {
+          "id": "19:00",
+          "label": "ምሽት 1:00 ሰዓት"
+        },
+        {
+          "id": "19:30",
+          "label": "ምሽት 1:30 ሰዓት"
+        },
+        {
+          "id": "20:00",
+          "label": "ምሽት 2:00 ሰዓት"
+        },
+        {
+          "id": "20:30",
+          "label": "ምሽት 2:30 ሰዓት"
+        },
+        {
+          "id": "21:00",
+          "label": "ምሽት 3:00 ሰዓት"
+        }
+      ],
+      "menu": [
+        {
+          "id": "m1",
+          "name": "ልዩ በያይነቱ",
+          "category": "ጾም",
+          "price": 220,
+          "emoji": "🥗",
+          "description": "እንጀራ፣ ሽሮ፣ ምስር፣ ጎመን",
+          "available": true
+        },
+        {
+          "id": "m2",
+          "name": "ሽሮ ተጋቢኖ",
+          "category": "ጾም",
+          "price": 180,
+          "emoji": "🍲",
+          "description": "በሸክላ ሞቅ ያለ ሽሮ",
+          "available": true
+        },
+        {
+          "id": "m3",
+          "name": "የበግ ጥብስ",
+          "category": "ፍስግ",
+          "price": 380,
+          "emoji": "🥩",
+          "description": "በቅቤና ሮዝሜሪ",
+          "available": true
+        },
+        {
+          "id": "m4",
+          "name": "ክትፎ ስፔሻል",
+          "category": "ፍስግ",
+          "price": 420,
+          "emoji": "🍖",
+          "description": "ከአይብና ጎመን ጋር",
+          "available": true
+        },
+        {
+          "id": "m5",
+          "name": "ፓስታ",
+          "category": "ጾም",
+          "price": 190,
+          "emoji": "🍝",
+          "description": "የቲማቲም ስጎ",
+          "available": true
+        },
+        {
+          "id": "m6",
+          "name": "ውሃ / ለስላሳ",
+          "category": "መጠጥ",
+          "price": 45,
+          "emoji": "🥤",
+          "description": "ቀዝቃዛ መጠጥ",
+          "available": true
+        }
+      ]
+    },
+    {
+      "id": "rest_sunrise",
+      "slug": "sunrise",
+      "name": "ሰንራይዝ ካፌ እና ሬስቶራንት (Sunrise Cafe)",
+      "area": "ፒያሳ / ቸርችል (Piazza)",
+      "subtitle": "ፈጣን የቢሮ ምሳ — ክፍያ አረጋግጠው ሳይቆሙ ይውሰዱ!",
+      "phone": "0922000000",
+      "telebirrNumber": "0922000000",
+      "cbeAccount": "1000987654321",
+      "deliveryFee": 25,
+      "cutoffTime": "11:30",
+      "enforceCutoff": false,
+      "allowCash": false,
+      "kitchenPin": "5678",
+      "active": true,
+      "timeSlots": [
+        {
+          "id": "asap",
+          "label": "አሁን (በፍጥነት)"
+        },
+        {
+          "id": "07:00",
+          "label": "ጠዋት 1:00 ሰዓት"
+        },
+        {
+          "id": "07:30",
+          "label": "ጠዋት 1:30 ሰዓት"
+        },
+        {
+          "id": "08:00",
+          "label": "ጠዋት 2:00 ሰዓት"
+        },
+        {
+          "id": "08:30",
+          "label": "ጠዋት 2:30 ሰዓት"
+        },
+        {
+          "id": "09:00",
+          "label": "ጠዋት 3:00 ሰዓት"
+        },
+        {
+          "id": "09:30",
+          "label": "ጠዋት 3:30 ሰዓት"
+        },
+        {
+          "id": "10:00",
+          "label": "ጠዋት 4:00 ሰዓት"
+        },
+        {
+          "id": "10:30",
+          "label": "ጠዋት 4:30 ሰዓት"
+        },
+        {
+          "id": "11:00",
+          "label": "ጠዋት 5:00 ሰዓት"
+        },
+        {
+          "id": "11:30",
+          "label": "ጠዋት 5:30 ሰዓት"
+        },
+        {
+          "id": "12:00",
+          "label": "ቀን 6:00 ሰዓት"
+        },
+        {
+          "id": "12:15",
+          "label": "ቀን 6:15 ሰዓት"
+        },
+        {
+          "id": "12:30",
+          "label": "ቀን 6:30 ሰዓት"
+        },
+        {
+          "id": "12:45",
+          "label": "ቀን 6:45 ሰዓት"
+        },
+        {
+          "id": "13:00",
+          "label": "ቀን 7:00 ሰዓት"
+        },
+        {
+          "id": "13:15",
+          "label": "ቀን 7:15 ሰዓት"
+        },
+        {
+          "id": "13:30",
+          "label": "ቀን 7:30 ሰዓት"
+        },
+        {
+          "id": "14:00",
+          "label": "ቀን 8:00 ሰዓት"
+        },
+        {
+          "id": "15:00",
+          "label": "ቀን 9:00 ሰዓት"
+        },
+        {
+          "id": "16:00",
+          "label": "ቀን 10:00 ሰዓት"
+        },
+        {
+          "id": "17:00",
+          "label": "ቀን 11:00 ሰዓት"
+        },
+        {
+          "id": "18:00",
+          "label": "ምሽት 12:00 ሰዓት"
+        },
+        {
+          "id": "18:30",
+          "label": "ምሽት 12:30 ሰዓት"
+        },
+        {
+          "id": "19:00",
+          "label": "ምሽት 1:00 ሰዓት"
+        },
+        {
+          "id": "19:30",
+          "label": "ምሽት 1:30 ሰዓት"
+        },
+        {
+          "id": "20:00",
+          "label": "ምሽት 2:00 ሰዓት"
+        },
+        {
+          "id": "20:30",
+          "label": "ምሽት 2:30 ሰዓት"
+        },
+        {
+          "id": "21:00",
+          "label": "ምሽት 3:00 ሰዓት"
+        }
+      ],
+      "menu": [
+        {
+          "id": "s1",
+          "name": "ቺክን ራፕ",
+          "category": "ፍስግ",
+          "price": 340,
+          "emoji": "🌯",
+          "description": "ከችፕስ ጋር",
+          "available": true
+        },
+        {
+          "id": "s2",
+          "name": "ቢፍ በርገር",
+          "category": "ፍስግ",
+          "price": 360,
+          "emoji": "🍔",
+          "description": "ከቺዝና ችፕስ ጋር",
+          "available": true
+        },
+        {
+          "id": "s3",
+          "name": "የጾም ፍርፍር",
+          "category": "ጾም",
+          "price": 170,
+          "emoji": "🍛",
+          "description": "በበርበሬ",
+          "available": true
+        },
+        {
+          "id": "s4",
+          "name": "ማኪያቶ + ኬክ",
+          "category": "መጠጥ",
+          "price": 90,
+          "emoji": "☕",
+          "description": "ትኩስ ማኪያቶ",
+          "available": true
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord_3de36371-a",
+      "pickupCode": "#1",
+      "restaurantSlug": "enat",
+      "restaurantName": "እናት ሆቴል (Enat Hotel)",
+      "orderDate": "2026-12-24",
+      "customerName": "wende",
+      "customerPhone": "0912415454",
+      "officeName": "",
+      "serviceType": "dine_in",
+      "timeSlot": "ጠዋት 1:00 ሰዓት",
+      "paymentMethod": "telebirr",
+      "paymentRef": "SGHTGYJHRGZDJHYF",
+      "paymentVerified": true,
+      "note": "",
+      "items": [
+        {
+          "id": "m1",
+          "name": "ልዩ በያይነቱ",
+          "emoji": "🥗",
+          "price": 220,
+          "qty": 1,
+          "lineTotal": 220
+        },
+        {
+          "id": "m2",
+          "name": "ሽሮ ተጋቢኖ",
+          "emoji": "🍲",
+          "price": 180,
+          "qty": 1,
+          "lineTotal": 180
+        }
+      ],
+      "subtotal": 400,
+      "deliveryFee": 0,
+      "total": 400,
+      "status": "PREPARING",
+      "createdAt": "2026-12-24T05:24:43.092Z",
+      "updatedAt": "2026-12-24T05:26:07.480Z"
+    }
+  ],
+  "nextOrderSeq": 101,
+  "superAdminPin": "9999"
+}

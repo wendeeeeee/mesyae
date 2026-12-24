@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍽️ ምሳዬ</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="brand-title" id="restNameEl">🍽️ ምሳዬ</h1>
+      <span class="cutoff-pill" id="cutoffPill">⏰ —</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="active-mini-bar" id="activeMiniBar">
+      <div style="font-size: 13px; font-weight: 700; color: #1e3a8a;" id="activeMiniText">🧾 ትዕዛዝ</div>
+      <button type="button" id="viewReceiptBtn" style="border: 1px solid #cbd5e1; background: #fff; color: #1e3a8a; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;">ይመልከቱ →</button>
+    </div>
+
+    <div class="stepper" id="stepperBar">
+      <div class="step-pill active" id="pillStep1">1. ሜኑ</div>
+      <div class="step-pill" id="pillStep2">2. መረጃ</div>
+      <div class="step-pill" id="pillStep3">3. ክፍያ</div>
+    </div>
+
+    <!-- PAGE 1: Menu -->
+    <div id="step1View">
+      <section class="card" id="hotelDirectoryCard" style="display: none; margin-bottom: 12px;">
+        <div class="card-title" style="margin-bottom: 8px;">
+          <span>🏨 ሆቴል (<span id="hotelCountEl">0</span>)</span>
+        </div>
+        <div class="hotel-grid" id="hotelGrid"></div>
+      </section>
+
+      <div class="sticky-cart-bar" id="stickyCartBar">
+        <div class="sticky-cart-inner">
+          <div style="min-width: 0; flex: 1;">
+            <div class="order-pills" id="stickyCartItems"></div>
+            <div style="font-size: 15.5px; font-weight: 800; color: #1e3a8a; margin-top: 6px;" id="stickyCartText">0 ETB</div>
+          </div>
+          <button type="button" class="sticky-go-btn" id="scrollToCheckoutBtn">ቀጥል →</button>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="cat-tabs" id="catTabs">
+          <button type="button" class="cat-tab active" data-cat="ALL">ሁሉም</button>
+          <button type="button" class="cat-tab" data-cat="ጾም">ጾም</button>
+          <button type="button" class="cat-tab" data-cat="ፍስግ">ፍስግ</button>
+          <button type="button" class="cat-tab" data-cat="መጠጥ">መጠጥ</button>
+        </div>
+        <div class="menu-grid" id="menuGrid">
+          <div style="color: #71717a; font-size: 13px;">በመጫን ላይ...</div>
+        </div>
+        <div class="nav-row" id="menuBottomNextRow" style="display: none;">
+          <button type="button" class="submit-btn" id="menuBottomNextBtn">ቀጥል →</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- PAGE 2: Customer Details -->
+    <div id="step2View" style="display: none;">
+      <section class="card">
+        <div class="card-title">
+          <span>👤 መረጃዎ</span>
+          <span id="step2MiniTotal" style="font-size: 13px; color: #1e3a8a; font-weight: 800;"></span>
+        </div>
+
+        <div id="step2OrderSummary" class="order-mini-box"></div>
+
+        <div class="pill-group" id="serviceTypeGroup" style="margin-bottom: 14px;">
+          <button type="button" class="choice-pill active" data-svc="dine_in">🪑 እዚያው</button>
+          <button type="button" class="choice-pill" data-svc="takeaway">🥡 ይዤ</button>
+          <button type="button" class="choice-pill" data-svc="delivery" id="deliverySvcBtn">🛵 ቢሮ</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="custNameInput">ስም</label>
+            <input type="text" id="custNameInput" placeholder="ስምዎ">
+          </div>
+          <div class="field" id="officeFieldWrap" style="display: none;">
+            <label for="custOfficeInput">ቢሮ</label>
+            <input type="text" id="custOfficeInput" placeholder="ምሳሌ፡ CBE 4ኛ ፎቅ">
+          </div>
+        </div>
+
+        <div class="form-grid" id="optionalFieldsWrap" style="margin-top: 10px;">
+          <div class="field">
+            <label for="custPhoneInput">📞 ስልክ ቁጥር</label>
+            <input type="tel" id="custPhoneInput" placeholder="09...">
+          </div>
+          <div class="field">
+            <label for="custNoteInput">📝 ማስታወሻ (አማራጭ)</label>
+            <input type="text" id="custNoteInput" placeholder="ምሳሌ፡ ያለ ሚጥሚጣ">
+          </div>
+        </div>
+
+        <div class="err-box" id="step2ErrBox"></div>
+
+        <div class="nav-row">
+          <button type="button" class="back-btn" id="backToStep1Btn">←</button>
+          <button type="button" class="submit-btn" id="goToStep3Btn">ቀጥል →</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- PAGE 3: Payment -->
+    <div id="step3View" style="display: none;">
+      <section class="card" id="checkoutSection">
+        <div class="card-title">
+          <span>💳 ክፍያ</span>
+        </div>
+
+        <div id="cartSummaryBox" style="background: #fafafa; border: 1px solid #e4e4e7; border-radius: 11px; padding: 11px 12px; margin-bottom: 12px; font-size: 13px; color: #3f3f46;"></div>
+
+        <div class="pay-box" id="payBox">
+          <div class="pill-group" id="paymentMethodGroup" style="margin-bottom: 10px;">
+            <button type="button" class="choice-pill active" data-pay="telebirr">Telebirr</button>
+            <button type="button" class="choice-pill" data-pay="cbe">CBE</button>
+            <button type="button" class="choice-pill" data-pay="cash" id="cashMethodBtn" style="display: none;">እዚያው</button>
+          </div>
+
+          <div id="payInstructionBox" style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div style="font-size: 11px; color: #71717a; font-weight: 700;" id="payAccountLabel">Telebirr</div>
+              <div style="font-size: 16px; font-weight: 800; color: #18181b;" id="payAccountNumber">—</div>
+            </div>
+            <button type="button" id="copyPayAcctBtn" style="border: none; background: #1e3a8a; color: #fff; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">Copy</button>
+          </div>
+
+          <div class="field" id="paymentRefWrap">
+            <label for="paymentRefInput">TXN ID / SMS</label>
+            <input type="text" id="paymentRefInput" placeholder="CJK89X2P1...">
+          </div>
+        </div>
+
+        <div class="err-box" id="orderErrBox"></div>
+
+        <div class="nav-row">
+          <button type="button" class="back-btn" id="backToStep2Btn">←</button>
+          <button type="button" class="submit-btn" id="placeOrderBtn">ትዕዛዝ ላክ</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- PAGE 4: Receipt -->
+    <div id="receiptView" style="display: none;">
+      <section class="card" id="activeOrderCard">
+        <div class="card-title">
+          <span>🧾 ትዕዛዝ</span>
+          <button type="button" id="refreshMyOrderBtn" style="border: 1px solid #e4e4e7; background: #fafafa; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🔄</button>
+        </div>
+        <div id="activeOrderBody"></div>
+        <div class="nav-row">
+          <button type="button" class="submit-btn" id="newOrderBtn" style="background: #18181b;">አዲስ ትዕዛዝ</button>
+        </div>
+      </section>
+    </div>
+
+    <details style="background: #fff; border: 1px solid #e4e4e7; border-radius: 11px; padding: 9px 14px; font-size: 12px; color: #71717a;">
+      <summary style="cursor: pointer; font-weight: 700;">🔍 በስልክ ፈልግ</summary>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px;">
+        <input type="tel" id="lookupPhoneInput" placeholder="09..." style="flex: 1; min-width: 140px; padding: 7px 10px; border: 1px solid #d4d4d8; border-radius: 8px; font-size: 13px;">
+        <button type="button" id="lookupPhoneBtn" style="padding: 8px 12px; border: none; border-radius: 8px; background: #18181b; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;">ፈልግ</button>
+      </div>
+    </details>
+
+    <footer class="footer-links">
+      <a href="/kitchen.html" id="kitchenLinkEl">ወጥ ቤት</a>
+      &nbsp;•&nbsp;
+      <a href="/admin.html">Admin</a>
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

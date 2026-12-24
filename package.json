@@ -1,0 +1,14 @@
+{
+  "name": "lunch-preorder",
+  "version": "1.0.0",
+  "description": "Mesaye - Simple Office Lunch Pre-Order System for Small Restaurants",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run_tests.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "ISC"
+}

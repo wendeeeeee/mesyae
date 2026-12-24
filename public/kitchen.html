@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="am">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>👨‍🍳 ካሼር እና ወጥ ቤት — ምሳዬ</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --primary-soft: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .k-header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .k-header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .k-wrap {
+      max-width: 1120px;
+      margin: 16px auto 48px;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-num {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px;
+      width: fit-content;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #52525b;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: #f4f4f5;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    .tally-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tally-chip {
+      background: var(--primary-soft);
+      border: 1px solid #e4e4e7;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-hover);
+    }
+
+    .order-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid #d97706;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.025);
+    }
+
+    .order-card.AWAITING_PAYMENT {
+      border-left-color: #d97706;
+      background: #fffdf5;
+    }
+
+    .order-card.PENDING {
+      border-left-color: #0284c7;
+    }
+
+    .order-card.PREPARING {
+      border-left-color: #2563eb;
+    }
+
+    .order-card.READY {
+      border-left-color: var(--primary);
+      background: #f8fef9;
+    }
+
+    .order-card.COMPLETED {
+      border-left-color: #a1a1aa;
+      opacity: 0.72;
+    }
+
+    .order-card.PAYMENT_REJECTED,
+    .order-card.CANCELLED {
+      border-left-color: #dc2626;
+      opacity: 0.65;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn-blue {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-blue:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-green {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-green:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-gray {
+      background: #f4f4f5;
+      border: 1px solid var(--border);
+      color: #3f3f46;
+    }
+
+    .btn-gray:hover {
+      background: #e4e4e7;
+    }
+
+    .btn-red {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+    }
+
+    .btn-red:hover {
+      background: #fee2e2;
+    }
+
+    .input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #d4d4d8;
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #52525b;
+      margin-bottom: 4px;
+    }
+
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 99;
+    }
+
+    .pin-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+    }
+
+    .menu-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-card">
+      <div style="font-size: 38px; margin-bottom: 8px;">👨‍🍳</div>
+      <h2 style="margin: 0 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em;">የሆቴል / ወጥ ቤት መግቢያ</h2>
+      <p style="margin: 0 0 16px; font-size: 12px; color: #71717a;">Manager (<code>1234</code>) • Cashier (<code>1111</code>) • ወጥ ቤት (<code>2222</code>)</p>
+      <select id="loginHotelSelect" class="input" style="margin-bottom: 10px; font-weight: 700;"></select>
+      <input type="password" id="pinInput" class="input" placeholder="Kitchen PIN"
+        style="text-align: center; font-size: 18px; letter-spacing: 0.2em; margin-bottom: 12px;">
+      <button type="button" id="pinLoginBtn" class="btn btn-green"
+        style="width: 100%; padding: 11px; font-size: 14px;">🔓 ግባ (Unlock)</button>
+      <div id="pinErr"
+        style="display: none; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 700; margin-top: 10px;">
+      </div>
+    </div>
+  </div>
+
+  <header class="k-header">
+    <div class="k-header-inner">
+      <div>
+        <div style="font-weight: 800; font-size: 17px; letter-spacing: -0.02em;" id="kRestTitle">👨‍🍳 ምሳዬ — ካሼር እና ወጥ
+          ቤት</div>
+        <div style="font-size: 12px; color: #71717a;" id="kDateSub">ዛሬ</div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <a href="/" id="kCustomerLink" target="_blank" class="btn btn-gray" style="text-decoration: none;">🌐 የደንበኛ
+          ገጽ</a>
+        <button type="button" id="kRefreshBtn" class="btn btn-gray">🔄 Refresh</button>
+        <button type="button" id="kLogoutBtn" class="btn btn-red">🚪 Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="k-wrap">
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-lbl">💳 ክፍያ የሚጠብቁ</div>
+        <div class="stat-num" style="color: #b45309;" id="stAwaitPay">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">⏳ የወጥ ቤት ተራ</div>
+        <div class="stat-num" style="color: #0369a1;" id="stPending">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">👨‍🍳 እየተሠራ</div>
+        <div class="stat-num" style="color: #1d4ed8;" id="stPreparing">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">✅ የተረከበ</div>
+        <div class="stat-num" style="color: #1e3a8a;" id="stReady">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">💰 የተረጋገጠ ሽያጭ</div>
+        <div class="stat-num" style="color: #1e3a8a;" id="stRev">0 ETB</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="orders">🧾 ትዕዛዞች</button>
+      <button type="button" class="tab-btn" data-tab="menu">📋 ሜኑ</button>
+      <button type="button" class="tab-btn" data-tab="settings">⚙️ ቅንብር እና Link</button>
+    </div>
+
+    <!-- Orders Tab -->
+    <section id="tabOrders">
+      <div class="panel" id="verifyPayPanel"
+        style="margin-bottom: 12px; border-color: #fcd34d; background: #fffbeb; display: none;">
+        <div style="font-weight: 800; font-size: 14.5px; margin-bottom: 10px; color: #92400e;">
+          💳 ክፍያ ማረጋገጫ (ገንዘብ ሲገባ «✅ ክፍያ ገብቷል» ይንኩ)
+        </div>
+        <div id="verifyPayContainer"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom: 12px;">
+        <div style="font-weight: 800; font-size: 13.5px; margin-bottom: 9px; color: var(--text);">🍲 አሁን የሚሠሩ ምግቦች ብዛት
+        </div>
+        <div class="tally-grid" id="dishTallyGrid">
+          <span style="font-size: 12.5px; color: #71717a;">የሚሠራ ትዕዛዝ የለም</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+          <div style="font-weight: 800; font-size: 14.5px;">⏰ ትዕዛዞች</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <select id="filterSlotSelect" class="input" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
+              <option value="ALL">ሁሉም ሰዓት</option>
+            </select>
+            <select id="filterStatusSelect" class="input" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
+              <option value="KITCHEN_ACTIVE">ንቁ ትዕዛዞች</option>
+              <option value="ALL">ሁሉም</option>
+              <option value="COMPLETED">የተረከቡ</option>
+              <option value="REJECTED">ውድቅ የተደረጉ</option>
+            </select>
+          </div>
+        </div>
+        <div id="ordersContainer"></div>
+      </div>
+    </section>
+
+    <!-- Menu Tab -->
+    <section id="tabMenu" style="display: none;">
+      <div class="panel" style="margin-bottom: 12px;">
+        <div style="font-weight: 800; font-size: 14px; margin-bottom: 10px;">➕ አዲስ ምግብ ጨምር</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+          <input type="text" id="newDishName" class="input" placeholder="የምግብ ስም">
+          <select id="newDishCat" class="input">
+            <option value="ጾም">🥗 ጾም</option>
+            <option value="ፍስግ">🥩 ፍስግ</option>
+            <option value="መጠጥ">🥤 መጠጥ</option>
+          </select>
+          <input type="number" id="newDishPrice" class="input" placeholder="ዋጋ (ETB)">
+          <input type="text" id="newDishEmoji" class="input" placeholder="Emoji (ምሳሌ 🍛)" value="🍛">
+          <input type="text" id="newDishDesc" class="input" placeholder="አጭር መግለጫ">
+          <button type="button" id="addDishBtn" class="btn btn-green">➕ ጨምር</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div style="font-weight: 800; font-size: 14px; margin-bottom: 10px;">📋 የሜኑ ዝርዝር</div>
+        <div id="menuManageList"></div>
+      </div>
+    </section>
+
+    <!-- Settings & Share Link Tab -->
+    <section id="tabSettings" style="display: none;">
+      <div class="panel" style="margin-bottom: 12px;">
+        <div style="font-weight: 800; font-size: 14px; margin-bottom: 8px;">📢 የዚህ ሆቴል የደንበኛ Link (Share to Office
+          Groups)</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input type="text" id="shareLinkBox" class="input" readonly
+            style="flex: 1; min-width: 220px; background: #fafafa;">
+          <button type="button" id="copyShareLinkBtn" class="btn btn-green">📋 Link Copy</button>
+          <button type="button" id="copyShareMsgBtn" class="btn btn-blue">💬 ከመልእክት ጋር Copy</button>
+        </div>
+        <div id="copyFeedback"
+          style="font-size: 12px; color: #1e3a8a; font-weight: 700; margin-top: 6px; display: none;">✅ ተቀድቷል!</div>
+      </div>
+
+      <div class="panel">
+        <div style="font-weight: 800; font-size: 14px; margin-bottom: 12px;">⚙️ የሆቴል ቅንብር (Settings)</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;">
+          <div>
+            <label class="field-lbl">የሆቴል ስም</label>
+            <input type="text" id="setRestName" class="input">
+          </div>
+          <div>
+            <label class="field-lbl">አካባቢ (Area)</label>
+            <input type="text" id="setArea" class="input">
+          </div>
+          <div>
+            <label class="field-lbl">Telebirr ቁጥር</label>
+            <input type="text" id="setTelebirr" class="input">
+          </div>
+          <div>
+            <label class="field-lbl">CBE አካውንት</label>
+            <input type="text" id="setCbe" class="input">
+          </div>
+          <div>
+            <label class="field-lbl">የቢሮ Delivery ክፍያ (ETB)</label>
+            <input type="number" id="setDeliveryFee" class="input">
+          </div>
+          <div>
+            <label class="field-lbl">መዝጊያ ሰዓት (24h, e.g. 11:30)</label>
+            <input type="time" id="setCutoffTime" class="input">
+          </div>
+          <div>
+            <label class="field-lbl">አዲስ Manager PIN (ለመቀየር ብቻ)</label>
+            <input type="password" id="setNewPin" class="input" placeholder="ባዶ ይተዉት">
+          </div>
+          <div>
+            <label class="field-lbl">💳 አዲስ Cashier PIN (የካሼር)</label>
+            <input type="password" id="setNewCashierPin" class="input" placeholder="ነባሪ: 1111">
+          </div>
+          <div>
+            <label class="field-lbl">👨‍🍳 አዲስ Kitchen PIN (የወጥ ቤት)</label>
+            <input type="password" id="setNewChefPin" class="input" placeholder="ነባሪ: 2222">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px;">
+            <label
+              style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #3f3f46;">
+              <input type="checkbox" id="setEnforceCutoff" style="width: 16px; height: 16px; accent-color: #1e3a8a;">
+              ከመዝጊያ ሰዓት በኋላ ትዕዛዝ ይዝጋ
+            </label>
+            <label
+              style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #3f3f46;">
+              <input type="checkbox" id="setAllowCash" style="width: 16px; height: 16px; accent-color: #1e3a8a;">
+              Cash (እዚያው ክፍያ) ፍቀድ
+            </label>
+          </div>
+        </div>
+        <button type="button" id="saveSettingsBtn" class="btn btn-green"
+          style="margin-top: 14px; padding: 10px 18px;">💾 ቅንብር አስቀምጥ</button>
+        <div id="settingsSavedMsg"
+          style="display: none; color: #1e3a8a; font-size: 12.5px; font-weight: 700; margin-top: 8px;">✅ ቅንብሩ ተቀምጧል!
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/kitchen.js"></script>
+</body>
+
+</html>

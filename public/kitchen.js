@@ -1,0 +1,481 @@
+let kitchenToken = sessionStorage.getItem('mesaye_kitchen_token') || '';
+let kitchenSlug = sessionStorage.getItem('mesaye_kitchen_slug') || '';
+let staffRole = sessionStorage.getItem('mesaye_staff_role') || 'manager';
+let snapshot = null;
+let stream = null;
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatEthiopianTime(raw) {
+  if (!raw) return '';
+  const str = String(raw).trim();
+  if (str.includes('ሰዓት') || str.includes('አሁን')) return str;
+  let h24 = null;
+  let mm = '00';
+  const ampmMatch = str.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (ampmMatch) {
+    h24 = parseInt(ampmMatch[1], 10) % 12;
+    if (ampmMatch[3].toUpperCase() === 'PM') h24 += 12;
+    mm = ampmMatch[2];
+  } else {
+    const m24 = str.match(/^(\d{1,2}):(\d{2})/);
+    if (m24) {
+      h24 = parseInt(m24[1], 10);
+      mm = m24[2];
+    }
+  }
+  if (h24 === null || Number.isNaN(h24)) return str;
+  const period = h24 < 6 ? 'ሌሊት' : (h24 < 12 ? 'ጠዋት' : (h24 < 18 ? 'ቀን' : 'ምሽት'));
+  const ethHour = ((h24 + 6) % 12) || 12;
+  return `${period} ${ethHour}:${mm} ሰዓት`;
+}
+
+function playDingSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.46);
+  } catch (e) { }
+}
+
+const pinOverlay = document.getElementById('pinOverlay');
+const loginHotelSelect = document.getElementById('loginHotelSelect');
+const pinInput = document.getElementById('pinInput');
+const pinLoginBtn = document.getElementById('pinLoginBtn');
+const pinErr = document.getElementById('pinErr');
+
+async function loadLoginHotels() {
+  if (!loginHotelSelect) return;
+  try {
+    const res = await fetch('/api/restaurants');
+    const data = await res.json();
+    const list = (data && data.restaurants) || [];
+    const qsSlug = (new URLSearchParams(window.location.search).get('r') || '').trim().toLowerCase();
+    loginHotelSelect.innerHTML = list.map(r => `<option value="${escapeHtml(r.slug)}">🏨 ${escapeHtml(r.name)}</option>`).join('');
+    if (qsSlug && list.some(r => r.slug === qsSlug)) {
+      loginHotelSelect.value = qsSlug;
+      loginHotelSelect.style.display = 'none';
+      const chosen = list.find(r => r.slug === qsSlug);
+      const pinTitle = document.querySelector('#pinOverlay h2');
+      const pinDesc = document.querySelector('#pinOverlay p');
+      if (pinTitle && chosen) pinTitle.textContent = `👨‍🍳 ${chosen.name}`;
+      if (pinDesc) pinDesc.textContent = 'ወደ ወጥ ቤት / ካሼር ለመግባት PIN ያስገቡ';
+    } else if (kitchenSlug && list.some(r => r.slug === kitchenSlug)) {
+      loginHotelSelect.value = kitchenSlug;
+    }
+  } catch (e) { }
+}
+
+async function kitchenFetch(url, options = {}) {
+  const headers = { ...(options.headers || {}), 'x-kitchen-token': kitchenToken };
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401 || res.status === 403) {
+    kitchenToken = '';
+    kitchenSlug = '';
+    sessionStorage.removeItem('mesaye_kitchen_token');
+    sessionStorage.removeItem('mesaye_kitchen_slug');
+    if (pinOverlay) pinOverlay.style.display = 'flex';
+    return null;
+  }
+  return res;
+}
+
+async function loadDashboard() {
+  if (!kitchenToken) return;
+  const res = await kitchenFetch('/api/kitchen/dashboard');
+  if (!res) return;
+  const data = await res.json();
+  if (data && data.success) {
+    snapshot = data;
+    renderDashboard();
+  }
+}
+
+function connectStream() {
+  if (!kitchenToken) return;
+  if (stream) {
+    stream.close();
+    stream = null;
+  }
+  stream = new EventSource(`/api/kitchen/stream?token=${encodeURIComponent(kitchenToken)}`);
+  stream.addEventListener('new_order', () => {
+    playDingSound();
+    loadDashboard();
+  });
+  stream.addEventListener('order_updated', () => loadDashboard());
+  stream.addEventListener('menu_updated', () => loadDashboard());
+}
+
+async function submitPinLogin() {
+  if (pinErr) pinErr.style.display = 'none';
+  const slug = loginHotelSelect ? loginHotelSelect.value : '';
+  const pin = pinInput ? pinInput.value.trim() : '';
+  try {
+    const res = await fetch('/api/kitchen/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, pin })
+    });
+    const data = await res.json();
+    if (res.ok && data.success && data.token) {
+      kitchenToken = data.token;
+      kitchenSlug = data.slug;
+      staffRole = data.staffRole || 'manager';
+      sessionStorage.setItem('mesaye_kitchen_token', kitchenToken);
+      sessionStorage.setItem('mesaye_kitchen_slug', kitchenSlug);
+      sessionStorage.setItem('mesaye_staff_role', staffRole);
+      if (pinOverlay) pinOverlay.style.display = 'none';
+      if (pinInput) pinInput.value = '';
+      settingsInitialized = false;
+      await loadDashboard();
+      connectStream();
+    } else {
+      if (pinErr) {
+        pinErr.textContent = (data && data.message) || 'የተሳሳተ PIN!';
+        pinErr.style.display = 'block';
+      }
+    }
+  } catch (e) {
+    if (pinErr) {
+      pinErr.textContent = 'የኔትወርክ ስህተት';
+      pinErr.style.display = 'block';
+    }
+  }
+}
+
+if (pinLoginBtn) pinLoginBtn.addEventListener('click', submitPinLogin);
+if (pinInput) {
+  pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPinLogin(); });
+}
+
+document.getElementById('kRefreshBtn').addEventListener('click', loadDashboard);
+document.getElementById('kLogoutBtn').addEventListener('click', () => {
+  kitchenToken = '';
+  kitchenSlug = '';
+  sessionStorage.removeItem('mesaye_kitchen_token');
+  sessionStorage.removeItem('mesaye_kitchen_slug');
+  if (stream) stream.close();
+  if (pinOverlay) pinOverlay.style.display = 'flex';
+});
+
+document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.getAttribute('data-tab');
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('tabOrders').style.display = tab === 'orders' ? 'block' : 'none';
+    document.getElementById('tabMenu').style.display = tab === 'menu' ? 'block' : 'none';
+    document.getElementById('tabSettings').style.display = tab === 'settings' ? 'block' : 'none';
+  });
+});
+
+function svcBadge(o) {
+  if (o.serviceType === 'delivery') return `🛵 ቢሮ (${escapeHtml(o.officeName)})`;
+  if (o.serviceType === 'takeaway') return '🥡 ይዞ መሄድ';
+  return '🪑 ቦታ ላይ';
+}
+
+function renderDashboard() {
+  if (!snapshot) return;
+  if (snapshot.staffRole) {
+    staffRole = snapshot.staffRole;
+    sessionStorage.setItem('mesaye_staff_role', staffRole);
+  }
+  const roleNames = { manager: '👔 Manager', cashier: '💳 ካሼር', kitchen: '👨‍🍳 ወጥ ቤት' };
+  const { counts, totalRevenue, dishTally, orders, menu, settings, info } = snapshot;
+  document.getElementById('stAwaitPay').textContent = counts.AWAITING_PAYMENT || 0;
+  document.getElementById('stPending').textContent = counts.PENDING || 0;
+  document.getElementById('stPreparing').textContent = counts.PREPARING || 0;
+  document.getElementById('stReady').textContent = counts.READY || 0;
+  document.getElementById('stRev').textContent = `${Number(totalRevenue || 0).toLocaleString()} ETB`;
+  document.getElementById('kRestTitle').textContent = `${roleNames[staffRole] || '👨‍🍳'} — ${(info && info.restaurantName) || 'ምሳዬ'}`;
+  document.getElementById('kDateSub').textContent = `📅 ቀን: ${snapshot.date} • መዝጊያ: ${formatEthiopianTime((info && info.cutoffTime) || '11:30')}`;
+
+  // Apply role-based UI visibility
+  const menuTabBtn = document.querySelector('.tab-btn[data-tab="menu"]');
+  const settingsTabBtn = document.querySelector('.tab-btn[data-tab="settings"]');
+  const dishTallyPanel = document.getElementById('dishTallyGrid')?.closest('.panel');
+  if (menuTabBtn) menuTabBtn.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (settingsTabBtn) settingsTabBtn.style.display = staffRole === 'manager' ? '' : 'none';
+  if (dishTallyPanel) dishTallyPanel.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (staffRole === 'cashier' && document.getElementById('tabOrders').style.display === 'none') {
+    document.querySelector('.tab-btn[data-tab="orders"]')?.click();
+  }
+  const kCustLink = document.getElementById('kCustomerLink');
+  if (kCustLink && settings && settings.slug) {
+    kCustLink.href = `/r/${encodeURIComponent(settings.slug)}`;
+  }
+
+  // Render Awaiting Payment Verification Queue
+  const awaitOrders = (orders || []).filter(o => o.status === 'AWAITING_PAYMENT');
+  const verifyPanel = document.getElementById('verifyPayPanel');
+  const verifyCont = document.getElementById('verifyPayContainer');
+  if (awaitOrders.length > 0 && staffRole !== 'kitchen') {
+    verifyPanel.style.display = 'block';
+    verifyCont.innerHTML = awaitOrders.map(o => `
+      <div class="order-card AWAITING_PAYMENT">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="background:#b45309; color:#ffffff; padding:4px 12px; border-radius:8px; font-weight:900; font-size:16px; letter-spacing:0.03em;">ተራ ${escapeHtml(o.pickupCode)}</span>
+            <strong style="font-size:15px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+            ${o.customerPhone ? `<span style="color:#71717a; font-size:12.5px;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
+          </div>
+          <span style="font-weight:800; color:#1e3a8a; font-size:16px;">${Number(o.total).toLocaleString()} ETB</span>
+        </div>
+        <div style="margin:8px 0; background:#fef3c7; border:1px solid #fcd34d; border-radius:9px; padding:8px 11px; font-size:12.5px; color:#78350f;">
+          💳 <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN ID: <strong style="color:#92400e; font-size:13.5px;">${escapeHtml(o.paymentRef || '—')}</strong> • ⏰ ${escapeHtml(formatEthiopianTime(o.timeSlot))} • ${svcBadge(o)}
+        </div>
+        <div style="font-size:13px; color:#3f3f46; margin-bottom:10px; font-weight:600;">
+          ${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(' • ')}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ ክፍያ ገብቷል — ወጥ ቤት ላክ</button>
+          <button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'PAYMENT_REJECTED')">❌ ክፍያ የለም (ውድቅ)</button>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    verifyPanel.style.display = 'none';
+    verifyCont.innerHTML = '';
+  }
+
+  // Verified Dish Prep Tally
+  const tallyGrid = document.getElementById('dishTallyGrid');
+  if (Array.isArray(dishTally) && dishTally.length > 0) {
+    tallyGrid.innerHTML = dishTally.map(d => `
+      <div class="tally-chip">${escapeHtml(d.emoji || '🍽️')} <strong>${d.qty}×</strong> ${escapeHtml(d.name)}</div>
+    `).join('');
+  } else {
+    tallyGrid.innerHTML = '<span style="font-size:12.5px; color:#71717a;">አሁን መሠራት ያለበት የተረጋገጠ ትዕዛዝ የለም</span>';
+  }
+
+  // Time-slot filter options
+  const slotSel = document.getElementById('filterSlotSelect');
+  const prevSlot = slotSel.value;
+  const slots = (settings && settings.timeSlots) || [];
+  slotSel.innerHTML = '<option value="ALL">ሁሉም ሰዓቶች</option>' +
+    slots.map(s => `<option value="${escapeHtml(s.label)}">${escapeHtml(formatEthiopianTime(s.label))}</option>`).join('');
+  slotSel.value = Array.from(slotSel.options).some(o => o.value === prevSlot) ? prevSlot : 'ALL';
+
+  renderOrdersList(orders || []);
+  renderMenuManage(menu || []);
+  fillSettingsForm(settings || {});
+}
+
+function renderOrdersList(orders) {
+  const container = document.getElementById('ordersContainer');
+  const slotFilter = document.getElementById('filterSlotSelect').value;
+  const statusFilter = document.getElementById('filterStatusSelect').value;
+
+  const filtered = orders.filter(o => {
+    if (slotFilter !== 'ALL' && o.timeSlot !== slotFilter) return false;
+    if (statusFilter === 'KITCHEN_ACTIVE') return ['PENDING', 'PREPARING', 'READY'].includes(o.status);
+    if (statusFilter === 'COMPLETED') return o.status === 'COMPLETED';
+    if (statusFilter === 'REJECTED') return o.status === 'PAYMENT_REJECTED' || o.status === 'CANCELLED';
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div style="padding:24px; text-align:center; color:#71717a; font-size:13px;">በዚህ ምርጫ ምንም ትዕዛዝ የለም</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(o => `
+    <div class="order-card ${escapeHtml(o.status)}">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="background:#1e3a8a; color:#ffffff; padding:5px 13px; border-radius:8px; font-weight:900; font-size:17px; letter-spacing:0.03em;">ተራ ${escapeHtml(o.pickupCode)}</span>
+          <strong style="font-size:15px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+          ${o.customerPhone ? `<span style="color:#71717a; font-size:12.5px;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span style="background:#f4f4f5; border:1px solid #e4e4e7; color:#3f3f46; padding:4px 9px; border-radius:8px; font-size:12px; font-weight:700;">⏰ ${escapeHtml(formatEthiopianTime(o.timeSlot))}</span>
+          <span style="font-weight:800; color:#1e3a8a; font-size:15px;">${Number(o.total).toLocaleString()} ETB</span>
+        </div>
+      </div>
+
+      <div style="margin:8px 0; font-size:12.5px; color:#52525b;">
+        ${svcBadge(o)} • 💳 ${escapeHtml(o.paymentMethod)}${o.paymentRef ? ` (TXN: ${escapeHtml(o.paymentRef)})` : ''} • <strong style="color:#18181b;">${escapeHtml(o.status)}</strong>
+      </div>
+
+      <div style="background:#fafafa; border:1px solid #e4e4e7; border-radius:9px; padding:9px 11px; font-size:13px; color:#18181b; margin-bottom:10px;">
+        ${(o.items || []).map(i => `<span style="margin-right:10px;"><strong>${i.qty}×</strong> ${escapeHtml(i.name)}</span>`).join('')}
+        ${o.note ? `<div style="color:#b45309; font-size:12px; font-weight:600; margin-top:4px;">📝 ${escapeHtml(o.note)}</div>` : ''}
+      </div>
+
+      ${staffRole !== 'cashier' ? `
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        ${o.status === 'PENDING' ? `<button type="button" class="btn btn-blue" onclick="setOrderStatus('${o.id}', 'PREPARING')">👨‍🍳 መሥራት ጀምር</button>` : ''}
+        ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'READY')">✅ የተረከበ (Ready)</button>` : ''}
+        ${o.status === 'READY' ? `<button type="button" class="btn btn-gray" onclick="setOrderStatus('${o.id}', 'COMPLETED')">📦 ተረክቧል</button>` : ''}
+        ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'CANCELLED')">❌ ሰርዝ</button>` : ''}
+      </div>` : ''}
+    </div>
+  `).join('');
+}
+
+window.setOrderStatus = async function (orderId, status) {
+  const res = await kitchenFetch('/api/kitchen/orders/status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId, status })
+  });
+  if (res && res.ok) await loadDashboard();
+};
+
+function renderMenuManage(menu) {
+  const el = document.getElementById('menuManageList');
+  el.innerHTML = menu.map(m => `
+    <div class="menu-row">
+      <div>
+        <strong style="color:#18181b;">${escapeHtml(m.emoji || '🍽️')} ${escapeHtml(m.name)}</strong>
+        <span style="font-size:12px; color:#71717a; margin-left:6px;">(${escapeHtml(m.category)} • ${Number(m.price).toLocaleString()} ETB)</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="btn ${m.available !== false ? 'btn-green' : 'btn-red'}" onclick="toggleDish('${m.id}', ${m.available === false})">
+          ${m.available !== false ? '🟢 አለ (Available)' : '❌ አልቋል (Sold Out)'}
+        </button>
+        <button type="button" class="btn btn-gray" onclick="deleteDish('${m.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.toggleDish = async function (itemId, available) {
+  const res = await kitchenFetch('/api/kitchen/menu/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ itemId, available })
+  });
+  if (res && res.ok) await loadDashboard();
+};
+
+window.deleteDish = async function (itemId) {
+  if (!confirm('ይህን ምግብ ከሜኑው ማጥፋት ይፈልጋሉ?')) return;
+  const res = await kitchenFetch('/api/kitchen/menu/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ itemId })
+  });
+  if (res && res.ok) await loadDashboard();
+};
+
+document.getElementById('addDishBtn').addEventListener('click', async () => {
+  const name = document.getElementById('newDishName').value.trim();
+  const category = document.getElementById('newDishCat').value;
+  const price = document.getElementById('newDishPrice').value;
+  const emoji = document.getElementById('newDishEmoji').value.trim() || '🍛';
+  const description = document.getElementById('newDishDesc').value.trim();
+  const res = await kitchenFetch('/api/kitchen/menu/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, category, price, emoji, description })
+  });
+  if (res && res.ok) {
+    document.getElementById('newDishName').value = '';
+    document.getElementById('newDishPrice').value = '';
+    document.getElementById('newDishDesc').value = '';
+    await loadDashboard();
+  } else if (res) {
+    const err = await res.json().catch(() => ({}));
+    alert(err.message || 'ስህተት ተከስቷል');
+  }
+});
+
+let settingsInitialized = false;
+function fillSettingsForm(s) {
+  const shareBox = document.getElementById('shareLinkBox');
+  if (shareBox && s.slug) shareBox.value = `${window.location.origin}/r/${s.slug}`;
+  if (settingsInitialized) return;
+  settingsInitialized = true;
+  document.getElementById('setRestName').value = s.restaurantName || '';
+  document.getElementById('setArea').value = s.area || '';
+  document.getElementById('setTelebirr').value = s.telebirrNumber || '';
+  document.getElementById('setCbe').value = s.cbeAccount || '';
+  document.getElementById('setDeliveryFee').value = s.deliveryFee ?? 20;
+  document.getElementById('setCutoffTime').value = s.cutoffTime || '11:30';
+  document.getElementById('setEnforceCutoff').checked = !!s.enforceCutoff;
+  document.getElementById('setAllowCash').checked = !!s.allowCash;
+}
+
+document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+  const payload = {
+    restaurantName: document.getElementById('setRestName').value,
+    area: document.getElementById('setArea').value,
+    telebirrNumber: document.getElementById('setTelebirr').value,
+    cbeAccount: document.getElementById('setCbe').value,
+    deliveryFee: Number(document.getElementById('setDeliveryFee').value),
+    cutoffTime: document.getElementById('setCutoffTime').value,
+    enforceCutoff: document.getElementById('setEnforceCutoff').checked,
+    allowCash: document.getElementById('setAllowCash').checked
+  };
+  const newPin = document.getElementById('setNewPin').value.trim();
+  if (newPin.length >= 4) payload.kitchenPin = newPin;
+  const newCashierPin = document.getElementById('setNewCashierPin')?.value.trim() || '';
+  if (newCashierPin.length >= 4) payload.cashierPin = newCashierPin;
+  const newChefPin = document.getElementById('setNewChefPin')?.value.trim() || '';
+  if (newChefPin.length >= 4) payload.chefPin = newChefPin;
+  const res = await kitchenFetch('/api/kitchen/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (res && res.ok) {
+    document.getElementById('setNewPin').value = '';
+    if (document.getElementById('setNewCashierPin')) document.getElementById('setNewCashierPin').value = '';
+    if (document.getElementById('setNewChefPin')) document.getElementById('setNewChefPin').value = '';
+    settingsInitialized = false;
+    const msg = document.getElementById('settingsSavedMsg');
+    msg.style.display = 'block';
+    setTimeout(() => { msg.style.display = 'none'; }, 2500);
+    await loadDashboard();
+  }
+});
+
+function showCopyDone() {
+  const el = document.getElementById('copyFeedback');
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 2000);
+}
+
+document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+  const url = document.getElementById('shareLinkBox').value || window.location.origin;
+  navigator.clipboard.writeText(url).then(showCopyDone);
+});
+
+document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
+  const name = (snapshot && snapshot.info && snapshot.info.restaurantName) || 'ምግብ ቤታችን';
+  const cutoff = (snapshot && snapshot.info && snapshot.info.cutoffTime) || '11:30';
+  const url = document.getElementById('shareLinkBox').value || window.location.origin;
+  const txt = `🍽️ ${name} — የምሳ ሰዓት ቅድመ-ትዕዛዝ!\nወረፋ ሳይጠብቁ እስከ ${cutoff} ድረስ ከፍለው እዚህ ይዘዙ 👇\n${url}`;
+  navigator.clipboard.writeText(txt).then(showCopyDone);
+});
+
+document.getElementById('filterSlotSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+
+loadLoginHotels();
+if (kitchenToken) {
+  if (pinOverlay) pinOverlay.style.display = 'none';
+  loadDashboard();
+  connectStream();
+}
+setInterval(() => { if (kitchenToken) loadDashboard(); }, 20000);
