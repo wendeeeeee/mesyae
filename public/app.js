@@ -578,87 +578,31 @@ function renderActiveOrder(order) {
         }).join('')}
       </div>`;
 
-  const itemsRows = (order.items || []).map(i => {
+  const shortRest = String(order.restaurantName || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  const itemsSummary = (order.items || []).map(i => {
     const shortName = String(i.name || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
-    const lineTot = Number(i.lineTotal != null ? i.lineTotal : (Number(i.price || 0) * Number(i.qty || 1)));
-    return `
-      <tr>
-        <td>${escapeHtml(shortName)}</td>
-        <td>×${Number(i.qty || 1)}</td>
-        <td>${lineTot.toLocaleString()} ETB</td>
-      </tr>
-    `;
-  }).join('');
-
-  const subtotal = Number(order.subtotal != null ? order.subtotal : order.total);
-  const deliveryFee = Number(order.deliveryFee || 0);
+    return `${Number(i.qty || 1)}× ${escapeHtml(shortName)}`;
+  }).join(' • ');
 
   body.innerHTML = `
-    <div class="receipt-ticket">
-      <div class="receipt-head ${escapeHtml(order.status)}">
-        <div style="font-size:15px; font-weight:900; color:#111111;">${escapeHtml(String(order.restaurantName || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim())}</div>
-        <div style="font-size:10.5px; font-weight:700; color:#52525b; letter-spacing:0.06em;">የተራ / መረከቢያ ቁጥር</div>
-        <span class="pickup-badge" style="margin-top:2px; border-radius:6px; font-size:22px; padding:6px 18px; letter-spacing:0.08em;">${escapeHtml(order.pickupCode)}</span>
-        <div style="font-size:11px; font-weight:600; color:#52525b;">ምግብዎን ሲረከቡ ይህን ቁጥር ያሳዩ</div>
-        <div style="font-size:12px; font-weight:800; color:#111111; margin-top:2px;">${meta.label}</div>
+    <div style="text-align:center; padding: 14px 10px;">
+      <div style="font-size:13px; font-weight:700; color:#6b7280;">${escapeHtml(shortRest)}</div>
+      <div style="font-size:11.5px; font-weight:700; color:#6b7280; margin-top:10px;">የተራ / መረከቢያ ቁጥር</div>
+      <div style="display:inline-block; margin:6px 0 8px; background:#1e3a8a; color:#ffffff; font-size:32px; font-weight:900; padding:10px 26px; border-radius:12px; letter-spacing:0.06em;">
+        ${escapeHtml(order.pickupCode)}
+      </div>
+      <div style="font-size:12px; color:#6b7280;">ምግብዎን ሲረከቡ ይህን ቁጥር ያሳዩ</div>
+
+      <div style="margin:16px 0 12px;">
+        ${progressHtml}
       </div>
 
-      ${progressHtml}
-
-      <div class="receipt-meta">
-        <div>
-          <div class="meta-lbl">👤 ደንበኛ</div>
-          <div class="meta-val">${escapeHtml(order.customerName || '—')}</div>
-        </div>
-        ${order.customerPhone ? `
-        <div>
-          <div class="meta-lbl">📞 ስልክ</div>
-          <div class="meta-val">${escapeHtml(order.customerPhone)}</div>
-        </div>` : ''}
-        <div>
-          <div class="meta-lbl">አገልግሎት</div>
-          <div class="meta-val">${svcText}</div>
-        </div>
-        <div>
-          <div class="meta-lbl">💳 ክፍያ</div>
-          <div class="meta-val">${escapeHtml(payLabel)}${order.paymentRef ? ` • ${escapeHtml(order.paymentRef)}` : ''}</div>
-        </div>
-        ${order.note ? `
-        <div style="grid-column: 1 / -1;">
-          <div class="meta-lbl">📝 ማስታወሻ</div>
-          <div class="meta-val">${escapeHtml(order.note)}</div>
-        </div>` : ''}
+      <div style="font-size:15px; font-weight:800; color:${meta.color}; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+        ${meta.label}
       </div>
 
-      <div class="receipt-items">
-        <table class="receipt-table">
-          <thead>
-            <tr>
-              <th>ምግብ</th>
-              <th>ብዛት</th>
-              <th>ዋጋ</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemsRows}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="receipt-totals">
-        <div class="receipt-total-row">
-          <span>የምግብ ድምር</span>
-          <strong>${subtotal.toLocaleString()} ETB</strong>
-        </div>
-        ${deliveryFee > 0 ? `
-        <div class="receipt-total-row">
-          <span>🛵 Delivery</span>
-          <strong>+${deliveryFee.toLocaleString()} ETB</strong>
-        </div>` : ''}
-        <div class="receipt-grand-total">
-          <span>ጠቅላላ</span>
-          <span>${Number(order.total).toLocaleString()} ETB</span>
-        </div>
+      <div style="margin-top:12px; font-size:13px; color:#374151; font-weight:600;">
+        ${itemsSummary} • <strong style="color:#1e3a8a;">${Number(order.total).toLocaleString()} ETB</strong>
       </div>
     </div>
   `;
