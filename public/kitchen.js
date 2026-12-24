@@ -124,11 +124,14 @@ async function kitchenFetch(url, options = {}) {
 
 async function loadDashboard() {
   if (!kitchenToken) return;
-  const res = await kitchenFetch('/api/kitchen/dashboard');
+  const dateEl = document.getElementById('reportDateInput');
+  const qs = (dateEl && dateEl.value) ? `?date=${encodeURIComponent(dateEl.value)}` : '';
+  const res = await kitchenFetch(`/api/kitchen/dashboard${qs}`);
   if (!res) return;
   const data = await res.json();
   if (data && data.success) {
     snapshot = data;
+    if (dateEl && !dateEl.value && data.date) dateEl.value = data.date;
     renderDashboard();
   }
 }
@@ -212,6 +215,7 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
     const tab = btn.getAttribute('data-tab');
     document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
     document.getElementById('tabOrders').style.display = tab === 'orders' ? 'block' : 'none';
+    document.getElementById('tabReport').style.display = tab === 'report' ? 'block' : 'none';
     document.getElementById('tabMenu').style.display = tab === 'menu' ? 'block' : 'none';
     document.getElementById('tabSettings').style.display = tab === 'settings' ? 'block' : 'none';
   });
@@ -281,7 +285,7 @@ function renderDashboard() {
   const stReadyBox = document.getElementById('stReady')?.closest('.stat-box');
   const stRevBox = document.getElementById('stRev')?.closest('.stat-box');
 
-  if (tabsBar) tabsBar.style.display = staffRole === 'cashier' ? 'none' : '';
+  if (tabsBar) tabsBar.style.display = '';
   if (menuTabBtn) menuTabBtn.style.display = staffRole === 'cashier' ? 'none' : '';
   if (settingsTabBtn) settingsTabBtn.style.display = staffRole === 'manager' ? '' : 'none';
   if (dishTallyPanel) dishTallyPanel.style.display = staffRole === 'cashier' ? 'none' : '';
@@ -375,8 +379,123 @@ function renderDashboard() {
   }
 
   renderOrdersList(orders || []);
+  renderFullReport(snapshot);
   renderMenuManage(menu || []);
   fillSettingsForm(settings || {});
+}
+
+function renderFullReport(snap) {
+  const sumEl = document.getElementById('reportSummaryGrid');
+  const dishesEl = document.getElementById('reportDishesBody');
+  const ordersEl = document.getElementById('reportOrdersBody');
+  if (!sumEl || !dishesEl || !ordersEl || !snap) return;
+
+  const orders = snap.orders || [];
+  const verified = orders.filter(o => ['PENDING', 'PREPARING', 'READY', 'COMPLETED'].includes(o.status));
+  const rejected = orders.filter(o => o.status === 'PAYMENT_REJECTED' || o.status === 'CANCELLED');
+  const awaiting = orders.filter(o => o.status === 'AWAITING_PAYMENT');
+
+  let telebirrRev = 0;
+  let cbeRev = 0;
+  let cashRev = 0;
+  for (const o of verified) {
+    const amt = Number(o.total || 0);
+    if (o.paymentMethod === 'cbe') cbeRev += amt;
+    else if (o.paymentMethod === 'cash') cashRev += amt;
+    else telebirrRev += amt;
+  }
+
+  const showMoney = staffRole !== 'kitchen';
+  sumEl.innerHTML = `
+    <div class="stat-box"><div class="stat-lbl">📦 ጠቅላላ ትዕዛዝ</div><div class="stat-num" style="color:#18181b;">${orders.length}</div></div>
+    <div class="stat-box"><div class="stat-lbl">✅ የተሠራ / የተረጋገጠ</div><div class="stat-num" style="color:#1e3a8a;">${verified.length}</div></div>
+    <div class="stat-box"><div class="stat-lbl">⏳ ክፍያ የሚጠብቅ</div><div class="stat-num" style="color:#b45309;">${awaiting.length}</div></div>
+    <div class="stat-box"><div class="stat-lbl">❌ ውድቅ / የተሰረዘ</div><div class="stat-num" style="color:#b91c1c;">${rejected.length}</div></div>
+    ${showMoney ? `
+      <div class="stat-box"><div class="stat-lbl">💰 የዛሬ ጠቅላላ ገቢ</div><div class="stat-num" style="color:#1e3a8a;">${Number(snap.totalRevenue || 0).toLocaleString()} ETB</div></div>
+      <div class="stat-box"><div class="stat-lbl">📱 Telebirr / 🏦 CBE</div><div class="stat-num" style="font-size:15px; color:#18181b;">${telebirrRev.toLocaleString()} / ${cbeRev.toLocaleString()} ETB${cashRev > 0 ? ` • 💵 ${cashRev.toLocaleString()}` : ''}</div></div>
+    ` : ''}
+  `;
+
+  // Aggregate all verified/prepared dishes for the day
+  const dishMap = new Map();
+  for (const o of verified) {
+    for (const it of (o.items || [])) {
+      const key = it.name || it.id;
+      const cur = dishMap.get(key) || { name: it.name, emoji: it.emoji || '🍽️', qty: 0, rev: 0 };
+      const q = Number(it.qty || 1);
+      const lineRev = it.lineTotal != null ? Number(it.lineTotal) : (Number(it.price || 0) * q);
+      cur.qty += q;
+      cur.rev += lineRev;
+      dishMap.set(key, cur);
+    }
+  }
+  const dishRows = Array.from(dishMap.values()).sort((a, b) => b.qty - a.qty);
+  if (dishRows.length === 0) {
+    dishesEl.innerHTML = '<div style="color:#71717a; font-size:13px; padding:10px 0;">ዛሬ የተሠራ / የተረጋገጠ ምግብ የለም</div>';
+  } else {
+    dishesEl.innerHTML = `
+      <table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead>
+          <tr style="border-bottom:1.5px solid #e4e4e7; text-align:left; color:#71717a; font-size:12px;">
+            <th style="padding:7px 4px;">ምግብ</th>
+            <th style="padding:7px 4px; text-align:center;">ብዛት</th>
+            ${showMoney ? '<th style="padding:7px 4px; text-align:right;">ገቢ</th>' : ''}
+          </tr>
+        </thead>
+        <tbody>
+          ${dishRows.map(d => `
+            <tr style="border-bottom:1px solid #f4f4f5;">
+              <td style="padding:8px 4px; font-weight:700;">${escapeHtml(d.emoji)} ${escapeHtml(d.name)}</td>
+              <td style="padding:8px 4px; text-align:center; font-weight:800; color:#1e3a8a;">${d.qty}×</td>
+              ${showMoney ? `<td style="padding:8px 4px; text-align:right; font-weight:700;">${d.rev.toLocaleString()} ETB</td>` : ''}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // Full Orders Table
+  const statusMap = {
+    AWAITING_PAYMENT: '💳 ክፍያ',
+    PENDING: '⏳ ተቀብሏል',
+    PREPARING: '👨‍🍳 እየተሠራ',
+    READY: '✅ የተረከበ',
+    COMPLETED: '📦 ተረክቧል',
+    PAYMENT_REJECTED: '❌ ውድቅ',
+    CANCELLED: '❌ ተሰርዟል'
+  };
+  if (orders.length === 0) {
+    ordersEl.innerHTML = '<div style="color:#71717a; font-size:13px; padding:10px 0;">በዚህ ቀን ምንም ትዕዛዝ የለም</div>';
+  } else {
+    ordersEl.innerHTML = `
+      <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+        <thead>
+          <tr style="border-bottom:1.5px solid #e4e4e7; text-align:left; color:#71717a; font-size:11.5px;">
+            <th style="padding:7px 4px;">ተራ</th>
+            <th style="padding:7px 4px;">ደንበኛ</th>
+            <th style="padding:7px 4px;">ምግብ</th>
+            ${showMoney ? '<th style="padding:7px 4px;">ክፍያ</th>' : ''}
+            <th style="padding:7px 4px;">ሁኔታ</th>
+            ${showMoney ? '<th style="padding:7px 4px; text-align:right;">ዋጋ</th>' : ''}
+          </tr>
+        </thead>
+        <tbody>
+          ${orders.map(o => `
+            <tr style="border-bottom:1px solid #f4f4f5;">
+              <td style="padding:8px 4px; font-weight:800; color:#1e3a8a; white-space:nowrap;">${escapeHtml(o.pickupCode)}</td>
+              <td style="padding:8px 4px; font-weight:700;">${escapeHtml(o.customerName)}</td>
+              <td style="padding:8px 4px;">${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(', ')}</td>
+              ${showMoney ? `<td style="padding:8px 4px; white-space:nowrap;">${escapeHtml((o.paymentMethod || '').toUpperCase())}${o.paymentRef ? ` (${escapeHtml(o.paymentRef)})` : ''}</td>` : ''}
+              <td style="padding:8px 4px; white-space:nowrap; font-weight:700;">${statusMap[o.status] || escapeHtml(o.status)}</td>
+              ${showMoney ? `<td style="padding:8px 4px; text-align:right; font-weight:800; white-space:nowrap;">${Number(o.total || 0).toLocaleString()} ETB</td>` : ''}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
 }
 
 function renderOrdersList(orders) {
@@ -595,6 +714,19 @@ document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
 const filterSlotEl = document.getElementById('filterSlotSelect');
 if (filterSlotEl) filterSlotEl.addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
 document.getElementById('filterStatusSelect').addEventListener('change', () => snapshot && renderOrdersList(snapshot.orders || []));
+
+const reportDateInput = document.getElementById('reportDateInput');
+if (reportDateInput) {
+  reportDateInput.addEventListener('change', () => {
+    hasInitializedOrders = false;
+    knownOrderStatuses.clear();
+    loadDashboard();
+  });
+}
+const printReportBtn = document.getElementById('printReportBtn');
+if (printReportBtn) {
+  printReportBtn.addEventListener('click', () => window.print());
+}
 
 function bindStatFilter(statId, filterVal) {
   const box = document.getElementById(statId)?.closest('.stat-box');

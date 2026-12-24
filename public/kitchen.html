@@ -354,6 +354,7 @@
 
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="orders">🧾 ትዕዛዞች</button>
+      <button type="button" class="tab-btn" data-tab="report">📊 ሪፖርት</button>
       <button type="button" class="tab-btn" data-tab="menu">📋 ሜኑ</button>
       <button type="button" class="tab-btn" data-tab="settings">⚙️ ቅንብር እና Link</button>
     </div>
@@ -398,6 +399,30 @@
         </div>
         <div id="deliveredReportBox" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;"></div>
         <div id="ordersContainer"></div>
+      </div>
+    </section>
+
+    <!-- Report Tab -->
+    <section id="tabReport" style="display: none;">
+      <div class="panel" style="margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+          <div style="font-weight: 800; font-size: 15px;">📊 የቀን ሙሉ ሪፖርት</div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input type="date" id="reportDateInput" class="input" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
+            <button type="button" id="printReportBtn" class="btn btn-gray">🖨️ Print</button>
+          </div>
+        </div>
+        <div id="reportSummaryGrid" class="stats-row"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom: 12px;">
+        <div style="font-weight: 800; font-size: 14px; margin-bottom: 10px;">🍲 የተሠሩ ምግቦች ሪፖርት</div>
+        <div id="reportDishesBody"></div>
+      </div>
+
+      <div class="panel">
+        <div style="font-weight: 800; font-size: 14px; margin-bottom: 10px;">🧾 የትዕዛዞች ሙሉ ዝርዝር</div>
+        <div id="reportOrdersBody" style="overflow-x: auto;"></div>
       </div>
     </section>
 
