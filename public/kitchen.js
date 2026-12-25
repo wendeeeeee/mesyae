@@ -364,7 +364,7 @@ function renderDashboard() {
   if (stPendingBox) stPendingBox.style.display = staffRole === 'cashier' ? 'none' : '';
   if (stPrepBox) stPrepBox.style.display = staffRole === 'cashier' ? 'none' : '';
   if (stReadyBox) stReadyBox.style.display = staffRole === 'cashier' ? 'none' : '';
-  if (staffRole === 'cashier' && document.getElementById('tabOrders').style.display === 'none') {
+  if (staffRole === 'cashier' && (document.getElementById('tabMenu').style.display !== 'none' || document.getElementById('tabSettings').style.display !== 'none')) {
     document.querySelector('.tab-btn[data-tab="orders"]')?.click();
   }
   const kCustLink = document.getElementById('kCustomerLink');
