@@ -26,12 +26,48 @@ document.getElementById('enableNotifBtn')?.addEventListener('click', async () =>
     }
   } catch (e) { }
   syncNotifBtnLabel();
-  showStaffNotification('🔔 ማንቂያ በርቷል', 'አዲስ ትዕዛዝ ሲመጣ ወዲያውኑ ያሳውቅዎታል');
+  showStaffNotification(
+    '🔔 ማንቂያ በርቷል',
+    'አዲስ ትዕዛዝ ሲመጣ በድምፅ ይነገርዎታል',
+    'ማንቂያ በርቷል፤ አዲስ ትዕዛዝ ሲመጣ ይነገርዎታል'
+  );
 });
 syncNotifBtnLabel();
 
-function showStaffNotification(title, body) {
+function amharicQtyWord(qty) {
+  const words = {
+    1: 'አንድ', 2: 'ሁለት', 3: 'ሶስት', 4: 'አራት', 5: 'አምስት',
+    6: 'ስድስት', 7: 'ሰባት', 8: 'ስምንት', 9: 'ዘጠኝ', 10: 'አስር'
+  };
+  const n = Math.round(Number(qty) || 1);
+  return words[n] || String(n);
+}
+
+function buildSpokenOrderPhrase(order, suffix) {
+  const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
+  return `${parts.join(' እና ')} ${suffix}`.trim();
+}
+
+function speakNotification(text) {
+  try {
+    if (!('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
+    if (amVoice) utter.voice = amVoice;
+    utter.lang = 'am-ET';
+    utter.rate = 0.95;
+    utter.pitch = 1;
+    setTimeout(() => {
+      try { window.speechSynthesis.speak(utter); } catch (e) { }
+    }, 320);
+  } catch (e) { }
+}
+
+function showStaffNotification(title, body, spokenText = '') {
   playDingSound();
+  if (spokenText) speakNotification(spokenText);
   const toast = document.getElementById('notifToast');
   const tTitle = document.getElementById('notifToastTitle');
   const tBody = document.getElementById('notifToastBody');
@@ -355,12 +391,14 @@ function renderDashboard() {
         if (o.status === 'AWAITING_PAYMENT' && !prev && staffRole !== 'kitchen') {
           showStaffNotification(
             `🔔 አዲስ ትዕዛዝ — ተራ ${o.pickupCode}`,
-            `${o.customerName} • ${Number(o.total).toLocaleString()} ETB (${itemsText})`
+            `${o.customerName} • ${Number(o.total).toLocaleString()} ETB (${itemsText})`,
+            buildSpokenOrderPhrase(o, 'አዲስ ትዕዛዝ መጥቷል')
           );
         } else if (o.status === 'PENDING' && staffRole !== 'cashier') {
           showStaffNotification(
             `👨‍🍳 ወደ ወጥ ቤት — ተራ ${o.pickupCode}`,
-            `${o.customerName} • ${itemsText}`
+            `${o.customerName} • ${itemsText}`,
+            buildSpokenOrderPhrase(o, 'አዲስ ትዕዛዝ መጥቷል')
           );
         }
       }
