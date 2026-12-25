@@ -48,21 +48,60 @@ function buildSpokenOrderPhrase(order, suffix) {
   return `${parts.join(' እና ')} ${suffix}`.trim();
 }
 
+function amharicToPhonetic(text) {
+  const consonants = {
+    0x1200:'h', 0x1208:'l', 0x1210:'h', 0x1218:'m', 0x1220:'s', 0x1228:'r', 0x1230:'s', 0x1238:'sh',
+    0x1240:'k', 0x1250:'k', 0x1260:'b', 0x1268:'v', 0x1270:'t', 0x1278:'ch', 0x1280:'h', 0x1290:'n',
+    0x1298:'ny', 0x12A0:'', 0x12A8:'k', 0x12B8:'h', 0x12C8:'w', 0x12D0:'', 0x12D8:'z', 0x12E0:'zh',
+    0x12E8:'y', 0x12F0:'d', 0x1300:'j', 0x1308:'g', 0x1320:'t', 0x1328:'ch', 0x1330:'p', 0x1338:'ts',
+    0x1340:'ts', 0x1348:'f', 0x1350:'p'
+  };
+  const vowels = ['e', 'u', 'i', 'a', 'e', '', 'o', 'wa'];
+  let out = '';
+  for (const ch of String(text || '')) {
+    const code = ch.codePointAt(0);
+    if (code >= 0x1200 && code <= 0x1357) {
+      const base = code - ((code - 0x1200) % 8);
+      const order = (code - 0x1200) % 8;
+      const c = consonants[base];
+      if (c !== undefined) {
+        out += c + (vowels[order] || '');
+        continue;
+      }
+    }
+    out += ch;
+  }
+  return out;
+}
+
 function speakNotification(text) {
   try {
     if (!('speechSynthesis' in window) || !text) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
-    if (amVoice) utter.voice = amVoice;
-    utter.lang = 'am-ET';
+    const utter = new SpeechSynthesisUtterance(amVoice ? text : amharicToPhonetic(text));
+    if (amVoice) {
+      utter.voice = amVoice;
+      utter.lang = amVoice.lang;
+    } else {
+      const enVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      if (enVoice) utter.voice = enVoice;
+      utter.lang = 'en-US';
+    }
+    utter.volume = 1;
     utter.rate = 0.95;
     utter.pitch = 1;
     setTimeout(() => {
-      try { window.speechSynthesis.speak(utter); } catch (e) { }
+      try {
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utter);
+      } catch (e) { }
     }, 320);
   } catch (e) { }
+}
+if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+  window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
 }
 
 function showStaffNotification(title, body, spokenText = '') {
