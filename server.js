@@ -145,6 +145,34 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
     const method = req.method.toUpperCase();
 
     try {
+      if (pathname === '/api/tts' && method === 'GET') {
+        const text = (parsedUrl.searchParams.get('text') || '').trim().slice(0, 180);
+        if (!text) {
+          res.writeHead(400);
+          return res.end();
+        }
+        try {
+          const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=am&client=tw-ob`;
+          const r = await fetch(ttsUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(4500)
+          });
+          if (!r.ok) {
+            res.writeHead(204);
+            return res.end();
+          }
+          const buf = Buffer.from(await r.arrayBuffer());
+          res.writeHead(200, {
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'public, max-age=86400'
+          });
+          return res.end(buf);
+        } catch (e) {
+          res.writeHead(204);
+          return res.end();
+        }
+      }
+
       if (pathname.startsWith('/api/') && store.isSupabaseEnabled()) {
         await store.syncFromSupabase();
       }

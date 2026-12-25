@@ -76,26 +76,33 @@ function amharicToPhonetic(text) {
 
 function speakNotification(text) {
   try {
-    if (!('speechSynthesis' in window) || !text) return;
-    window.speechSynthesis.cancel();
-    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    if (!text) return;
+    const voices = ('speechSynthesis' in window && window.speechSynthesis.getVoices)
+      ? window.speechSynthesis.getVoices()
+      : [];
     const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
-    const utter = new SpeechSynthesisUtterance(amVoice ? text : amharicToPhonetic(text));
     if (amVoice) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
       utter.voice = amVoice;
       utter.lang = amVoice.lang;
-    } else {
-      const enVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
-      if (enVoice) utter.voice = enVoice;
-      utter.lang = 'en-US';
+      utter.volume = 1;
+      utter.rate = 0.95;
+      setTimeout(() => {
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.speak(utter);
+        } catch (e) { }
+      }, 320);
+      return;
     }
-    utter.volume = 1;
-    utter.rate = 0.95;
-    utter.pitch = 1;
+
+    // Play real Amharic voice via server TTS proxy
     setTimeout(() => {
       try {
-        window.speechSynthesis.resume();
-        window.speechSynthesis.speak(utter);
+        const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}`);
+        audio.volume = 1;
+        audio.play().catch(() => {});
       } catch (e) { }
     }, 320);
   } catch (e) { }
