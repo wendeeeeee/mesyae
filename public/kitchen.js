@@ -456,6 +456,9 @@ function renderDashboard() {
   fillSettingsForm(settings || {});
 }
 
+let reportPage = 1;
+const REPORT_PAGE_SIZE = 10;
+
 function renderFullReport(snap) {
   const sumEl = document.getElementById('reportSummaryGrid');
   const dishesEl = document.getElementById('reportDishesBody');
@@ -538,35 +541,58 @@ function renderFullReport(snap) {
     PAYMENT_REJECTED: '❌ ውድቅ',
     CANCELLED: '❌ ተሰርዟል'
   };
+  const pagerEl = document.getElementById('reportOrdersPager');
+  const pageInfoEl = document.getElementById('reportPageInfo');
+  const prevBtn = document.getElementById('reportPrevBtn');
+  const nextBtn = document.getElementById('reportNextBtn');
+
   if (orders.length === 0) {
     ordersEl.innerHTML = '<div style="color:#71717a; font-size:13px; padding:10px 0;">በዚህ ቀን ምንም ትዕዛዝ የለም</div>';
+    if (pagerEl) pagerEl.style.display = 'none';
   } else {
-    ordersEl.innerHTML = `
-      <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
-        <thead>
-          <tr style="border-bottom:1.5px solid #e4e4e7; text-align:left; color:#71717a; font-size:11.5px;">
-            <th style="padding:7px 4px;">ተራ</th>
-            <th style="padding:7px 4px;">ደንበኛ</th>
-            <th style="padding:7px 4px;">ምግብ</th>
-            ${showMoney ? '<th style="padding:7px 4px;">ክፍያ</th>' : ''}
-            <th style="padding:7px 4px;">ሁኔታ</th>
-            ${showMoney ? '<th style="padding:7px 4px; text-align:right;">ዋጋ</th>' : ''}
-          </tr>
-        </thead>
-        <tbody>
-          ${orders.map(o => `
-            <tr style="border-bottom:1px solid #f4f4f5;">
-              <td style="padding:8px 4px; font-weight:800; color:#1e3a8a; white-space:nowrap;">${escapeHtml(o.pickupCode)}</td>
-              <td style="padding:8px 4px; font-weight:700;">${escapeHtml(o.customerName)}</td>
-              <td style="padding:8px 4px;">${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(', ')}</td>
-              ${showMoney ? `<td style="padding:8px 4px; white-space:nowrap;">${escapeHtml((o.paymentMethod || '').toUpperCase())}${o.paymentRef ? ` (${escapeHtml(o.paymentRef)})` : ''}</td>` : ''}
-              <td style="padding:8px 4px; white-space:nowrap; font-weight:700;">${statusMap[o.status] || escapeHtml(o.status)}</td>
-              ${showMoney ? `<td style="padding:8px 4px; text-align:right; font-weight:800; white-space:nowrap;">${Number(o.total || 0).toLocaleString()} ETB</td>` : ''}
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    `;
+    const totalPages = Math.max(1, Math.ceil(orders.length / REPORT_PAGE_SIZE));
+    if (reportPage > totalPages) reportPage = totalPages;
+    if (reportPage < 1) reportPage = 1;
+    const pageOrders = orders.slice((reportPage - 1) * REPORT_PAGE_SIZE, reportPage * REPORT_PAGE_SIZE);
+
+    if (pagerEl && pageInfoEl && prevBtn && nextBtn) {
+      pagerEl.style.display = totalPages > 1 ? 'flex' : 'none';
+      pageInfoEl.textContent = `ገጽ ${reportPage} / ${totalPages} (${orders.length} ትዕዛዝ)`;
+      prevBtn.disabled = reportPage <= 1;
+      nextBtn.disabled = reportPage >= totalPages;
+      prevBtn.style.opacity = prevBtn.disabled ? '0.45' : '1';
+      nextBtn.style.opacity = nextBtn.disabled ? '0.45' : '1';
+      if (!pagerEl.dataset.bound) {
+        pagerEl.dataset.bound = '1';
+        prevBtn.addEventListener('click', () => {
+          if (reportPage > 1) { reportPage -= 1; if (snapshot) renderFullReport(snapshot); }
+        });
+        nextBtn.addEventListener('click', () => {
+          reportPage += 1;
+          if (snapshot) renderFullReport(snapshot);
+        });
+      }
+    }
+
+    ordersEl.innerHTML = pageOrders.map(o => `
+      <div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; background:#ffffff;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span style="background:#1e3a8a; color:#fff; font-weight:800; font-size:12px; padding:2px 8px; border-radius:6px;">${escapeHtml(o.pickupCode)}</span>
+            <strong style="font-size:13.5px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+            <span style="font-size:12px; color:#52525b; font-weight:700;">• ${statusMap[o.status] || escapeHtml(o.status)}</span>
+          </div>
+          ${showMoney ? `<strong style="font-size:14px; color:#1e3a8a;">${Number(o.total || 0).toLocaleString()} ETB</strong>` : ''}
+        </div>
+        <div style="margin-top:6px; font-size:13px; color:#18181b; font-weight:600; line-height:1.45;">
+          ${(o.items || []).map(i => `<span style="display:inline-block; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0;">🍲 ${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}
+        </div>
+        ${showMoney ? `
+        <div style="margin-top:5px; font-size:11.5px; color:#71717a;">
+          💳 ${escapeHtml((o.paymentMethod || '').toUpperCase())}${o.paymentRef ? ` • TXN: ${escapeHtml(o.paymentRef)}` : ''}
+        </div>` : ''}
+      </div>
+    `).join('');
   }
 }
 

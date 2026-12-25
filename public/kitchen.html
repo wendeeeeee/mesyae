@@ -510,7 +510,12 @@
 
       <div class="panel">
         <div style="font-weight: 800; font-size: 14px; margin-bottom: 10px;">🧾 የትዕዛዞች ሙሉ ዝርዝር</div>
-        <div id="reportOrdersBody" style="overflow-x: auto;"></div>
+        <div id="reportOrdersBody" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        <div id="reportOrdersPager" style="display: none; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e4e4e7;">
+          <button type="button" id="reportPrevBtn" class="btn btn-gray">‹ ቀዳሚ</button>
+          <span id="reportPageInfo" style="font-size: 12.5px; font-weight: 700; color: #52525b;">1 / 1</span>
+          <button type="button" id="reportNextBtn" class="btn btn-gray">ቀጣይ ›</button>
+        </div>
       </div>
     </section>
 
