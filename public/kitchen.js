@@ -391,8 +391,11 @@ function renderDashboard() {
             </div>
             <span style="font-weight:800; color:#1e3a8a; font-size:15px;">${Number(o.total).toLocaleString()} ETB</span>
           </div>
-          <div style="margin:7px 0 10px; font-size:12.5px; color:#3f3f46;">
-            <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN: <strong style="color:#18181b;">${escapeHtml(o.paymentRef || '—')}</strong> • ${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(', ')}
+          <div style="margin:8px 0 6px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; color:#18181b;">
+            ${(o.items || []).map(i => `<span style="display:inline-block; margin-right:10px;">🍲 ${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}
+          </div>
+          <div style="margin:0 0 10px; font-size:12px; color:#52525b;">
+            💳 <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN: <strong style="color:#18181b;">${escapeHtml(o.paymentRef || '—')}</strong>
           </div>
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ አረጋግጥ</button>
