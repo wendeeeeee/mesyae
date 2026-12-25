@@ -238,8 +238,8 @@ function renderHeader() {
   if (preQ) {
     const qCount = Number(info.activeQueueCount || 0);
     preQ.textContent = qCount === 0
-      ? '🔥 አሁን ወረፋ የለም — ቀድመው ይዘዙ (1ኛ ይሆናሉ)'
-      : `⏳ አሁን ከፊትዎ ${qCount} ሰው / ትዕዛዝ ወረፋ ላይ አለ`;
+      ? '🔥 አሁን ከፊትዎ ማንም የለም — ቀድመው ይዘዙ (1ኛ ይሆናሉ)'
+      : `⏳ አሁን ከፊትዎ ${qCount} ሰው ይቀድምዎታል`;
     preQ.style.display = 'block';
   }
 
@@ -623,8 +623,8 @@ function renderActiveOrder(order) {
       ${['AWAITING_PAYMENT', 'PENDING', 'PREPARING'].includes(order.status) && order.queuePosition ? `
       <div style="margin-top:8px; font-size:13.5px; font-weight:800; color:#1e3a8a; background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:8px 12px;">
         ${order.ordersAhead === 0
-          ? '🔥 አሁን ከፊትዎ ማንም የለም! (1ኛ ነዎት)'
-          : `⏳ ከፊትዎ <strong>${order.ordersAhead}</strong> ሰው / ትዕዛዝ አለ (${order.queuePosition}ኛ ነዎት)`}
+          ? '🔥 አሁን የእርስዎ ተራ ነው! (ከፊትዎ ማንም የለም)'
+          : `⏳ ከፊትዎ <strong>${order.ordersAhead}</strong> ሰው ይቀድምዎታል (${order.queuePosition}ኛ ነዎት)`}
       </div>` : ''}
 
       <div style="margin-top:12px; font-size:13px; color:#374151; font-weight:600;">

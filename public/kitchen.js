@@ -124,22 +124,34 @@ function formatEthiopianTime(raw) {
   return `${period} ${ethHour}:${mm} ሰዓት`;
 }
 
-function playDingSound() {
+let sharedAudioCtx = null;
+function unlockAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+  } catch (e) { }
+}
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+document.addEventListener('keydown', unlockAudio, { passive: true });
+
+function playDingSound() {
+  try {
+    unlockAudio();
+    if (!sharedAudioCtx) return;
+    const ctx = sharedAudioCtx;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.46);
+    osc.stop(ctx.currentTime + 0.56);
   } catch (e) { }
 }
 
@@ -317,6 +329,19 @@ function renderDashboard() {
     ? (counts.AWAITING_PAYMENT || 0)
     : (staffRole === 'kitchen' ? (counts.PENDING || 0) : ((counts.AWAITING_PAYMENT || 0) + (counts.PENDING || 0)));
   document.title = alertCount > 0 ? `(${alertCount}) 🔔 አዲስ ትዕዛዝ — ምሳዬ` : '👨‍🍳 ካሼር እና ወጥ ቤት — ምሳዬ';
+
+  const liveBanner = document.getElementById('liveAlertBanner');
+  const liveText = document.getElementById('liveAlertText');
+  if (liveBanner && liveText) {
+    if (alertCount > 0) {
+      liveText.textContent = staffRole === 'cashier'
+        ? `🔔 ${alertCount} አዲስ ክፍያ ማረጋገጫ የሚጠብቅ ትዕዛዝ አለ!`
+        : `🔔 ${alertCount} አዲስ ትዕዛዝ ወደ ወጥ ቤት ገብቷል!`;
+      liveBanner.style.display = 'flex';
+    } else {
+      liveBanner.style.display = 'none';
+    }
+  }
 
   if (!hasInitializedOrders) {
     for (const o of (orders || [])) knownOrderStatuses.set(o.id, o.status);
