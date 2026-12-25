@@ -530,7 +530,7 @@ function renderFullReport(snap) {
     AWAITING_PAYMENT: '💳 ክፍያ',
     PENDING: '⏳ ተቀብሏል',
     PREPARING: '👨‍🍳 እየተሠራ',
-    READY: '✅ የተረከበ',
+    READY: '✅ ዝግጁ',
     COMPLETED: '📦 ተረክቧል',
     PAYMENT_REJECTED: '❌ ውድቅ',
     CANCELLED: '❌ ተሰርዟል'
@@ -649,7 +649,7 @@ function renderOrdersList(orders) {
       ${staffRole !== 'cashier' ? `
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         ${o.status === 'PENDING' ? `<button type="button" class="btn btn-blue" onclick="setOrderStatus('${o.id}', 'PREPARING')">👨‍🍳 ጀምር</button>` : ''}
-        ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'READY')">✅ የተረከበ</button>` : ''}
+        ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'READY')">✅ ዝግጁ</button>` : ''}
         ${o.status === 'READY' ? `<button type="button" class="btn btn-gray" onclick="setOrderStatus('${o.id}', 'COMPLETED')">📦 ተረክቧል</button>` : ''}
         ${(o.status === 'PENDING' || o.status === 'PREPARING') ? `<button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'CANCELLED')">❌ ሰርዝ</button>` : ''}
       </div>` : ''}

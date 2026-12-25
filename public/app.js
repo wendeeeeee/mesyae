@@ -566,7 +566,7 @@ function renderActiveOrder(order) {
   };
   const curIdx = stepIndexMap[order.status];
   const isCancelled = order.status === 'PAYMENT_REJECTED' || order.status === 'CANCELLED';
-  const progLabels = ['1. ክፍያ', '2. ተቀብሏል', '3. እየተሠራ', '4. የተረከበ'];
+  const progLabels = ['1. ክፍያ', '2. ተቀብሏል', '3. እየተሠራ', '4. ዝግጁ'];
 
   const progressHtml = isCancelled
     ? `<div style="padding:10px 16px; background:#fef2f2; color:#b91c1c; font-size:13px; font-weight:800; border-bottom:1px solid #fecaca;">${meta.label}</div>`
@@ -600,6 +600,13 @@ function renderActiveOrder(order) {
         ${meta.label}
       </div>
 
+      ${(order.status === 'PENDING' || order.status === 'PREPARING') && order.queuePosition ? `
+      <div style="margin-top:8px; font-size:13.5px; font-weight:800; color:#1e3a8a; background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:8px 12px;">
+        ${order.ordersAhead === 0
+          ? '🔥 አሁን የእርስዎ ተራ ነው! (1ኛ)'
+          : `⏳ የተራ ደረጃዎ: <strong>${order.queuePosition}ኛ</strong> (ከፊትዎ ${order.ordersAhead} ትዕዛዝ አለ)`}
+      </div>` : ''}
+
       <div style="margin-top:12px; font-size:13px; color:#374151; font-weight:600;">
         ${itemsSummary} • <strong style="color:#1e3a8a;">${Number(order.total).toLocaleString()} ETB</strong>
       </div>
@@ -614,7 +621,7 @@ const SHORT_STATUS_LABELS = {
   AWAITING_PAYMENT: '💳 ክፍያ',
   PENDING: '⏳ ተቀብሏል',
   PREPARING: '👨‍🍳 እየተሠራ',
-  READY: '✅ የተረከበ',
+  READY: '✅ ዝግጁ',
   COMPLETED: '📦 ተረክቧል',
   PAYMENT_REJECTED: '❌ ውድቅ',
   CANCELLED: '❌ ተሰርዟል'

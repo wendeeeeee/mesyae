@@ -334,6 +334,15 @@
     .eth-cal-day:hover { background: #f1f5f9; }
     .eth-cal-day.selected { background: #1e3a8a; color: #ffffff; font-weight: 800; }
     .eth-cal-day.today { outline: 1.5px solid #1e3a8a; }
+
+    @media (max-width: 640px) {
+      .k-header { padding: 12px; }
+      .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tabs { width: 100%; justify-content: space-between; }
+      .tab-btn { flex: 1; padding: 8px 6px; font-size: 12px; text-align: center; }
+      #notifToast { left: 12px; right: 12px; max-width: none; }
+      .eth-cal-popup { left: 0; right: auto; width: 100%; min-width: 260px; }
+    }
   </style>
 </head>
 
@@ -391,7 +400,7 @@
         <div class="stat-num" style="color: #1d4ed8;" id="stPreparing">0</div>
       </div>
       <div class="stat-box">
-        <div class="stat-lbl">✅ የተረከበ</div>
+        <div class="stat-lbl">✅ ዝግጁ</div>
         <div class="stat-num" style="color: #1e3a8a;" id="stReady">0</div>
       </div>
       <div class="stat-box">

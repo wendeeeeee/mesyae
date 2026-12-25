@@ -176,6 +176,15 @@
       color: #b91c1c;
       border: 1px solid #fecaca;
     }
+
+    @media (max-width: 640px) {
+      .hdr { padding: 12px; }
+      .wrap { padding: 0 10px; }
+      .panel { padding: 14px; }
+      .rest-card { flex-direction: column; align-items: stretch; }
+      .rest-card > div:last-child { width: 100%; }
+      .rest-card > div:last-child .btn { flex: 1; text-align: center; }
+    }
   </style>
 </head>
 
