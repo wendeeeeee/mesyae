@@ -233,6 +233,26 @@ function renderHeader() {
       cutoffPill.classList.remove('closed');
     }
   }
+
+  const preQ = document.getElementById('preOrderQueueBanner');
+  if (preQ) {
+    const qCount = Number(info.activeQueueCount || 0);
+    preQ.textContent = qCount === 0
+      ? '🔥 አሁን ወረፋ የለም — ቀድመው ይዘዙ (1ኛ ይሆናሉ)'
+      : `⏳ አሁን ከፊትዎ ${qCount} ሰው / ትዕዛዝ ወረፋ ላይ አለ`;
+    preQ.style.display = 'block';
+  }
+
+  // Show only categories present in the hotel's menu (plus ALL)
+  const presentCats = new Set((state.menu || []).map(m => m.category));
+  if (state.category !== 'ALL' && !presentCats.has(state.category)) {
+    state.category = 'ALL';
+  }
+  document.querySelectorAll('#catTabs .cat-tab').forEach(btn => {
+    const cat = btn.getAttribute('data-cat');
+    btn.style.display = (cat === 'ALL' || presentCats.has(cat)) ? '' : 'none';
+    btn.classList.toggle('active', cat === state.category);
+  });
 }
 
 function renderPaymentBox() {
