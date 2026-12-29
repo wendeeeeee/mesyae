@@ -1019,6 +1019,34 @@ window.setOrderStatus = async function (orderId, status) {
     body: JSON.stringify({ orderId, status })
   });
   if (res && res.ok) {
+    const data = await res.json().catch(() => null);
+    const ord = data && data.order;
+    knownOrderStatuses.set(orderId, status);
+    if (status === 'PENDING') {
+      const code = ord ? `ተራ ${ord.pickupCode}` : 'ትዕዛዙ';
+      const who = ord && ord.customerName ? ` (${ord.customerName})` : '';
+      const toast = document.getElementById('notifToast');
+      const tTitle = document.getElementById('notifToastTitle');
+      const tBody = document.getElementById('notifToastBody');
+      if (toast && tTitle && tBody) {
+        tTitle.textContent = '✅ ወደ ወጥ ቤት ተልኳል!';
+        tBody.textContent = `${code}${who} ወደ ወጥ ቤት ተልኳል`;
+        toast.style.display = 'block';
+        if (notifTimer) clearTimeout(notifTimer);
+        notifTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+      }
+    } else if (status === 'PAYMENT_REJECTED') {
+      const toast = document.getElementById('notifToast');
+      const tTitle = document.getElementById('notifToastTitle');
+      const tBody = document.getElementById('notifToastBody');
+      if (toast && tTitle && tBody) {
+        tTitle.textContent = '❌ ውድቅ ተደርጓል';
+        tBody.textContent = ord ? `ተራ ${ord.pickupCode} ውድቅ ተደርጓል` : 'ትዕዛዙ ውድቅ ተደርጓል';
+        toast.style.display = 'block';
+        if (notifTimer) clearTimeout(notifTimer);
+        notifTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+      }
+    }
     await loadDashboard();
   } else if (res) {
     const err = await res.json().catch(() => ({}));
