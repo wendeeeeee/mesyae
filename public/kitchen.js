@@ -9,28 +9,31 @@ let notifTimer = null;
 let ordersPage = 1;
 const ORDERS_PAGE_SIZE = 9;
 
+let notifEnabled = localStorage.getItem('mesaye_notif_enabled') !== '0';
+
 function syncNotifBtnLabel() {
   const btn = document.getElementById('enableNotifBtn');
   if (!btn) return;
-  if ('Notification' in window && Notification.permission === 'granted') {
-    btn.textContent = '🔔 ማንቂያ (በርቷል)';
-  } else {
-    btn.textContent = '🔕 ማንቂያ አንቃ';
-  }
+  btn.textContent = notifEnabled ? '🔔 ማንቂያ (በርቷል)' : '🔕 ማንቂያ አንቃ';
 }
 
 document.getElementById('enableNotifBtn')?.addEventListener('click', async () => {
-  try {
-    if ('Notification' in window && Notification.permission !== 'granted') {
-      await Notification.requestPermission();
-    }
-  } catch (e) { }
+  notifEnabled = !notifEnabled;
+  localStorage.setItem('mesaye_notif_enabled', notifEnabled ? '1' : '0');
   syncNotifBtnLabel();
-  showStaffNotification(
-    '🔔 ማንቂያ በርቷል',
-    'አዲስ ትዕዛዝ ሲመጣ በድምፅ ይነገርዎታል',
-    'ማንቂያ በርቷል፤ አዲስ ትዕዛዝ ሲመጣ ይነገርዎታል'
-  );
+  if (notifEnabled) {
+    unlockAudio();
+    try {
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+    } catch (e) { }
+    showStaffNotification(
+      '🔔 ማንቂያ በርቷል',
+      'አዲስ ትዕዛዝ ሲመጣ በድምፅ ይነገርዎታል',
+      'ማንቂያ በርቷል፤ አዲስ ትዕዛዝ ሲመጣ ይነገርዎታል'
+    );
+  }
 });
 syncNotifBtnLabel();
 
@@ -97,10 +100,26 @@ function speakNotification(text) {
       return;
     }
 
-    // Play real Amharic voice via server TTS proxy
-    setTimeout(() => {
+    // Play real Amharic voice via unlocked Web Audio API (bypasses autoplay blocks) with Audio fallback
+    setTimeout(async () => {
+      const ttsUrl = `/api/tts?text=${encodeURIComponent(text)}`;
       try {
-        const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}`);
+        unlockAudio();
+        if (sharedAudioCtx) {
+          const resp = await fetch(ttsUrl);
+          if (resp.ok && resp.status === 200) {
+            const arrBuf = await resp.arrayBuffer();
+            const audioBuf = await sharedAudioCtx.decodeAudioData(arrBuf);
+            const src = sharedAudioCtx.createBufferSource();
+            src.buffer = audioBuf;
+            src.connect(sharedAudioCtx.destination);
+            src.start(0);
+            return;
+          }
+        }
+      } catch (e) { }
+      try {
+        const audio = new Audio(ttsUrl);
         audio.volume = 1;
         audio.play().catch(() => {});
       } catch (e) { }
@@ -112,8 +131,10 @@ if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== un
 }
 
 function showStaffNotification(title, body, spokenText = '') {
-  playDingSound();
-  if (spokenText) speakNotification(spokenText);
+  if (notifEnabled) {
+    playDingSound();
+    if (spokenText) speakNotification(spokenText);
+  }
   const toast = document.getElementById('notifToast');
   const tTitle = document.getElementById('notifToastTitle');
   const tBody = document.getElementById('notifToastBody');
