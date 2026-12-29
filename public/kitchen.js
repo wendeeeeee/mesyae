@@ -622,19 +622,26 @@ function renderDashboard() {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
               <span style="background:#1e3a8a; color:#ffffff; padding:3px 10px; border-radius:7px; font-weight:800; font-size:14px;">ተራ ${escapeHtml(o.pickupCode)}</span>
-              <strong style="font-size:14.5px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
-              ${o.customerPhone ? `<span style="color:#71717a; font-size:12px;">${escapeHtml(o.customerPhone)}</span>` : ''}
+              <strong style="font-size:15px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
+              ${o.customerPhone ? `<span style="color:#52525b; font-size:12.5px; font-weight:600;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
+              <span style="color:#52525b; font-size:12px;">• ${svcBadge(o)}</span>
             </div>
-            <span style="font-weight:800; color:#1e3a8a; font-size:15px;">${Number(o.total).toLocaleString()} ETB</span>
+            <span style="font-weight:900; color:#1e3a8a; font-size:16.5px;">${Number(o.total).toLocaleString()} ETB</span>
           </div>
-          <div style="margin:8px 0 6px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; color:#18181b;">
+          <div style="margin:8px 0; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; color:#18181b;">
             ${(o.items || []).map(i => `<span style="display:inline-block; margin-right:10px;">🍲 ${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}
           </div>
-          <div style="margin:0 0 10px; font-size:12px; color:#52525b;">
-            💳 <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> • TXN: <strong style="color:#18181b;">${escapeHtml(o.paymentRef || '—')}</strong>
+          <div style="margin:0 0 10px; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:9px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#92400e;">${o.paymentMethod === 'cbe' ? '🏦 CBE ዝውውር' : '📱 TELEBIRR ክፍያ'}</div>
+              <div style="font-size:15.5px; font-weight:900; color:#111827; font-family:ui-monospace, monospace; letter-spacing:0.04em; margin-top:2px; word-break:break-all;">
+                TXN: ${escapeHtml(o.paymentRef || '—')}
+              </div>
+            </div>
+            ${o.paymentRef ? `<button type="button" class="btn btn-gray" style="background:#ffffff; padding:5px 10px; font-size:11.5px;" onclick="navigator.clipboard?.writeText('${escapeHtml(o.paymentRef)}'); this.textContent='✅'; setTimeout(()=>this.textContent='📋 Copy',1200);">📋 Copy</button>` : ''}
           </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ አረጋግጥ</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ ክፍያ ገብቷል — አረጋግጥ</button>
             <button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'PAYMENT_REJECTED')">❌ ውድቅ</button>
           </div>
         </div>
