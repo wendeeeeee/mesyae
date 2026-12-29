@@ -123,32 +123,10 @@ function amharicToPhonetic(text) {
 
 async function playSingleTts(phrase) {
   if (!phrase) return;
-  const voices = ('speechSynthesis' in window && window.speechSynthesis.getVoices)
-    ? window.speechSynthesis.getVoices()
-    : [];
-  const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
-  if (amVoice) {
-    await new Promise(resolve => {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(phrase);
-        utter.voice = amVoice;
-        utter.lang = amVoice.lang;
-        utter.volume = 1;
-        utter.rate = 0.96;
-        utter.onend = resolve;
-        utter.onerror = resolve;
-        window.speechSynthesis.resume();
-        window.speechSynthesis.speak(utter);
-      } catch (e) { resolve(); }
-    });
-    return;
-  }
-
   const ttsUrl = `/api/tts?text=${encodeURIComponent(phrase)}`;
   try {
-    unlockAudio();
-    if (sharedAudioCtx) {
+    await unlockAudio();
+    if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
       const resp = await fetch(ttsUrl);
       if (resp.ok && resp.status === 200) {
         const arrBuf = await resp.arrayBuffer();
@@ -164,14 +142,42 @@ async function playSingleTts(phrase) {
       }
     }
   } catch (e) { }
+
+  // Fallback 1: HTML5 Audio
   try {
-    await new Promise(resolve => {
+    const played = await new Promise(resolve => {
       const audio = new Audio(ttsUrl);
       audio.volume = 1;
-      audio.onended = resolve;
-      audio.onerror = resolve;
-      audio.play().catch(resolve);
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      audio.play().catch(() => resolve(false));
     });
+    if (played) return;
+  } catch (e) { }
+
+  // Fallback 2: Browser speechSynthesis (in case /api/tts is unavailable)
+  try {
+    if ('speechSynthesis' in window) {
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
+      await new Promise(resolve => {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(amVoice ? phrase : amharicToPhonetic(phrase));
+        if (amVoice) {
+          utter.voice = amVoice;
+          utter.lang = amVoice.lang;
+        } else {
+          utter.lang = 'en-US';
+        }
+        utter.volume = 1;
+        utter.rate = 0.96;
+        utter.onend = resolve;
+        utter.onerror = resolve;
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utter);
+        setTimeout(resolve, 5000);
+      });
+    }
   } catch (e) { }
 }
 
@@ -380,19 +386,25 @@ async function kitchenFetch(url, options = {}) {
   return res;
 }
 
+let isLoadingDashboard = false;
 async function loadDashboard() {
-  if (!kitchenToken) return;
-  const qs = selectedReportYmd ? `?date=${encodeURIComponent(selectedReportYmd)}` : '';
-  const res = await kitchenFetch(`/api/kitchen/dashboard${qs}`);
-  if (!res) return;
-  const data = await res.json();
-  if (data && data.success) {
-    snapshot = data;
-    if (!selectedReportYmd && data.date) {
-      selectedReportYmd = data.date;
+  if (!kitchenToken || isLoadingDashboard) return;
+  isLoadingDashboard = true;
+  try {
+    const qs = selectedReportYmd ? `?date=${encodeURIComponent(selectedReportYmd)}` : '';
+    const res = await kitchenFetch(`/api/kitchen/dashboard${qs}`);
+    if (!res) return;
+    const data = await res.json();
+    if (data && data.success) {
+      snapshot = data;
+      if (!selectedReportYmd && data.date) {
+        selectedReportYmd = data.date;
+      }
+      syncEthPickerFromYmd(selectedReportYmd || data.date);
+      renderDashboard();
     }
-    syncEthPickerFromYmd(selectedReportYmd || data.date);
-    renderDashboard();
+  } finally {
+    isLoadingDashboard = false;
   }
 }
 
@@ -403,10 +415,7 @@ function connectStream() {
     stream = null;
   }
   stream = new EventSource(`/api/kitchen/stream?token=${encodeURIComponent(kitchenToken)}`);
-  stream.addEventListener('new_order', () => {
-    playDingSound();
-    loadDashboard();
-  });
+  stream.addEventListener('new_order', () => loadDashboard());
   stream.addEventListener('order_updated', () => loadDashboard());
   stream.addEventListener('menu_updated', () => loadDashboard());
 }
