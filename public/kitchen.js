@@ -48,7 +48,7 @@ function amharicQtyWord(qty) {
 
 function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
-  return `${parts.join(' እና ')} ${suffix}`.trim();
+  return `${parts.join('፣ እና ')}፣ ${suffix}።`.trim();
 }
 
 function amharicToPhonetic(text) {
@@ -90,19 +90,22 @@ function speakNotification(text) {
       utter.voice = amVoice;
       utter.lang = amVoice.lang;
       utter.volume = 1;
-      utter.rate = 0.95;
+      utter.rate = 0.85;
       setTimeout(() => {
         try {
           window.speechSynthesis.resume();
           window.speechSynthesis.speak(utter);
         } catch (e) { }
-      }, 320);
+      }, 620);
       return;
     }
 
-    // Play real Amharic voice via unlocked Web Audio API (bypasses autoplay blocks) with Audio fallback
-    setTimeout(async () => {
-      const ttsUrl = `/api/tts?text=${encodeURIComponent(text)}`;
+    // Fetch immediately and play after the ding finishes (~620ms) so sound & voice never overlap
+    const ttsUrl = `/api/tts?text=${encodeURIComponent(text)}`;
+    const readyAt = Date.now() + 620;
+    const waitRemaining = () => new Promise(r => setTimeout(r, Math.max(0, readyAt - Date.now())));
+
+    (async () => {
       try {
         unlockAudio();
         if (sharedAudioCtx) {
@@ -110,6 +113,7 @@ function speakNotification(text) {
           if (resp.ok && resp.status === 200) {
             const arrBuf = await resp.arrayBuffer();
             const audioBuf = await sharedAudioCtx.decodeAudioData(arrBuf);
+            await waitRemaining();
             const src = sharedAudioCtx.createBufferSource();
             src.buffer = audioBuf;
             src.connect(sharedAudioCtx.destination);
@@ -119,11 +123,12 @@ function speakNotification(text) {
         }
       } catch (e) { }
       try {
+        await waitRemaining();
         const audio = new Audio(ttsUrl);
         audio.volume = 1;
         audio.play().catch(() => {});
       } catch (e) { }
-    }, 320);
+    })();
   } catch (e) { }
 }
 if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {

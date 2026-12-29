@@ -152,7 +152,7 @@ function createLunchApp({ storePath, tokenSecret } = {}) {
           return res.end();
         }
         try {
-          const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=am&client=tw-ob`;
+          const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=am&ttsspeed=0.82&client=tw-ob`;
           const r = await fetch(ttsUrl, {
             headers: { 'User-Agent': 'Mozilla/5.0' },
             signal: AbortSignal.timeout(4500)
