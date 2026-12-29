@@ -46,9 +46,32 @@ function amharicQtyWord(qty) {
   return words[n] || String(n);
 }
 
+function amharicOrdinal(idx) {
+  const ordinals = [
+    'የመጀመሪያው ትዕዛዝ', 'ሁለተኛው ትዕዛዝ', 'ሶስተኛው ትዕዛዝ',
+    'አራተኛው ትዕዛዝ', 'አምስተኛው ትዕዛዝ', 'ስድስተኛው ትዕዛዝ',
+    'ሰባተኛው ትዕዛዝ', 'ስምንተኛው ትዕዛዝ', 'ዘጠነኛው ትዕዛዝ', 'አስረኛው ትዕዛዝ'
+  ];
+  return ordinals[idx] || `${idx + 1}ኛው ትዕዛዝ`;
+}
+
 function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
   return `${parts.join('፣ እና ')}፣ ${suffix}።`.trim();
+}
+
+function buildOrdersSpeechQueue(ordersList) {
+  if (!Array.isArray(ordersList) || ordersList.length === 0) return [];
+  if (ordersList.length === 1) {
+    return [buildSpokenOrderPhrase(ordersList[0], 'አዲስ ትዕዛዝ መጥቷል')];
+  }
+  const ordered = [...ordersList].reverse(); // oldest first so "first order" matches queue #1
+  const queue = [`${amharicQtyWord(ordered.length)} አዲስ ትዕዛዝ መጥቷል።`];
+  ordered.slice(0, 6).forEach((o, idx) => {
+    const parts = (o.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
+    queue.push(`${amharicOrdinal(idx)}፣ ${parts.join('፣ እና ')}።`);
+  });
+  return queue;
 }
 
 function amharicToPhonetic(text) {
@@ -77,57 +100,75 @@ function amharicToPhonetic(text) {
   return out;
 }
 
-function speakNotification(text) {
-  try {
-    if (!text) return;
-    const voices = ('speechSynthesis' in window && window.speechSynthesis.getVoices)
-      ? window.speechSynthesis.getVoices()
-      : [];
-    const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
-    if (amVoice) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.voice = amVoice;
-      utter.lang = amVoice.lang;
-      utter.volume = 1;
-      utter.rate = 0.85;
-      setTimeout(() => {
-        try {
-          window.speechSynthesis.resume();
-          window.speechSynthesis.speak(utter);
-        } catch (e) { }
-      }, 620);
-      return;
-    }
+async function playSingleTts(phrase) {
+  if (!phrase) return;
+  const voices = ('speechSynthesis' in window && window.speechSynthesis.getVoices)
+    ? window.speechSynthesis.getVoices()
+    : [];
+  const amVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('am'));
+  if (amVoice) {
+    await new Promise(resolve => {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(phrase);
+        utter.voice = amVoice;
+        utter.lang = amVoice.lang;
+        utter.volume = 1;
+        utter.rate = 0.85;
+        utter.onend = resolve;
+        utter.onerror = resolve;
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utter);
+      } catch (e) { resolve(); }
+    });
+    return;
+  }
 
-    // Fetch immediately and play after the ding finishes (~620ms) so sound & voice never overlap
-    const ttsUrl = `/api/tts?text=${encodeURIComponent(text)}`;
+  const ttsUrl = `/api/tts?text=${encodeURIComponent(phrase)}`;
+  try {
+    unlockAudio();
+    if (sharedAudioCtx) {
+      const resp = await fetch(ttsUrl);
+      if (resp.ok && resp.status === 200) {
+        const arrBuf = await resp.arrayBuffer();
+        const audioBuf = await sharedAudioCtx.decodeAudioData(arrBuf);
+        await new Promise(resolve => {
+          const src = sharedAudioCtx.createBufferSource();
+          src.buffer = audioBuf;
+          src.connect(sharedAudioCtx.destination);
+          src.onended = resolve;
+          src.start(0);
+        });
+        return;
+      }
+    }
+  } catch (e) { }
+  try {
+    await new Promise(resolve => {
+      const audio = new Audio(ttsUrl);
+      audio.volume = 1;
+      audio.onended = resolve;
+      audio.onerror = resolve;
+      audio.play().catch(resolve);
+    });
+  } catch (e) { }
+}
+
+let activeSpeakSeq = 0;
+function speakNotification(input) {
+  try {
+    const phrases = Array.isArray(input) ? input.filter(Boolean) : (input ? [input] : []);
+    if (phrases.length === 0) return;
+    const seqId = ++activeSpeakSeq;
     const readyAt = Date.now() + 620;
     const waitRemaining = () => new Promise(r => setTimeout(r, Math.max(0, readyAt - Date.now())));
 
     (async () => {
-      try {
-        unlockAudio();
-        if (sharedAudioCtx) {
-          const resp = await fetch(ttsUrl);
-          if (resp.ok && resp.status === 200) {
-            const arrBuf = await resp.arrayBuffer();
-            const audioBuf = await sharedAudioCtx.decodeAudioData(arrBuf);
-            await waitRemaining();
-            const src = sharedAudioCtx.createBufferSource();
-            src.buffer = audioBuf;
-            src.connect(sharedAudioCtx.destination);
-            src.start(0);
-            return;
-          }
-        }
-      } catch (e) { }
-      try {
-        await waitRemaining();
-        const audio = new Audio(ttsUrl);
-        audio.volume = 1;
-        audio.play().catch(() => {});
-      } catch (e) { }
+      await waitRemaining();
+      for (const phrase of phrases) {
+        if (seqId !== activeSpeakSeq) return;
+        await playSingleTts(phrase);
+      }
     })();
   } catch (e) { }
 }
@@ -462,35 +503,35 @@ function renderDashboard() {
     if (waiting.length > 0) {
       const first = waiting[0];
       const itemsText = (first.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
-      const spoken = waiting.length === 1
-        ? buildSpokenOrderPhrase(first, 'አዲስ ትዕዛዝ መጥቷል')
-        : `${amharicQtyWord(waiting.length)} አዲስ ትዕዛዝ አለ፣ ${buildSpokenOrderPhrase(first, 'ይጠብቃል')}`;
       showStaffNotification(
         `🔔 ${waiting.length} አዲስ ትዕዛዝ — ተራ ${first.pickupCode}`,
         `${first.customerName} • ${itemsText}`,
-        spoken
+        buildOrdersSpeechQueue(waiting)
       );
     }
   } else {
+    const newlyArrived = [];
     for (const o of (orders || [])) {
       const prev = knownOrderStatuses.get(o.id);
       if (prev !== o.status) {
         knownOrderStatuses.set(o.id, o.status);
-        const itemsText = (o.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
-        if (o.status === 'AWAITING_PAYMENT' && !prev && staffRole !== 'kitchen') {
-          showStaffNotification(
-            `🔔 አዲስ ትዕዛዝ — ተራ ${o.pickupCode}`,
-            `${o.customerName} • ${Number(o.total).toLocaleString()} ETB (${itemsText})`,
-            buildSpokenOrderPhrase(o, 'አዲስ ትዕዛዝ መጥቷል')
-          );
-        } else if (o.status === 'PENDING' && staffRole !== 'cashier') {
-          showStaffNotification(
-            `👨‍🍳 ወደ ወጥ ቤት — ተራ ${o.pickupCode}`,
-            `${o.customerName} • ${itemsText}`,
-            buildSpokenOrderPhrase(o, 'አዲስ ትዕዛዝ መጥቷል')
-          );
+        if ((o.status === 'AWAITING_PAYMENT' && !prev && staffRole !== 'kitchen') ||
+            (o.status === 'PENDING' && staffRole !== 'cashier')) {
+          newlyArrived.push(o);
         }
       }
+    }
+    if (newlyArrived.length > 0) {
+      const first = newlyArrived[0];
+      const itemsText = (first.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
+      const title = newlyArrived.length === 1
+        ? `${staffRole === 'kitchen' ? '👨‍🍳 ወደ ወጥ ቤት' : '🔔 አዲስ ትዕዛዝ'} — ተራ ${first.pickupCode}`
+        : `🔔 ${newlyArrived.length} አዲስ ትዕዛዝ መጥቷል`;
+      showStaffNotification(
+        title,
+        `${first.customerName} • ${itemsText}`,
+        buildOrdersSpeechQueue(newlyArrived)
+      );
     }
   }
 
