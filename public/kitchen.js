@@ -76,7 +76,7 @@ function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
   const qPrefix = spokenQueueCode(order);
   const svc = spokenServiceType(order);
-  return `${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}፣ ${svc} ${suffix}`.trim();
+  return `${svc}፣ ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')} ${suffix}`.trim();
 }
 
 function buildOrdersSpeechQueue(ordersList) {
@@ -90,7 +90,7 @@ function buildOrdersSpeechQueue(ordersList) {
     const parts = (o.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
     const qPrefix = spokenQueueCode(o);
     const svc = spokenServiceType(o);
-    queue.push(`${amharicOrdinal(idx)} ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}፣ ${svc}`);
+    queue.push(`${amharicOrdinal(idx)}፣ ${svc}፣ ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}`);
   });
   return queue;
 }
