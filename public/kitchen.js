@@ -337,6 +337,7 @@ function connectStream() {
 }
 
 async function submitPinLogin() {
+  unlockAudio();
   if (pinErr) pinErr.style.display = 'none';
   try {
     if ('Notification' in window && Notification.permission === 'default') {
@@ -454,6 +455,22 @@ function renderDashboard() {
   if (!hasInitializedOrders) {
     for (const o of (orders || [])) knownOrderStatuses.set(o.id, o.status);
     hasInitializedOrders = true;
+    const waiting = (orders || []).filter(o =>
+      (o.status === 'AWAITING_PAYMENT' && staffRole !== 'kitchen') ||
+      (o.status === 'PENDING' && staffRole !== 'cashier')
+    );
+    if (waiting.length > 0) {
+      const first = waiting[0];
+      const itemsText = (first.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
+      const spoken = waiting.length === 1
+        ? buildSpokenOrderPhrase(first, 'አዲስ ትዕዛዝ መጥቷል')
+        : `${amharicQtyWord(waiting.length)} አዲስ ትዕዛዝ አለ፣ ${buildSpokenOrderPhrase(first, 'ይጠብቃል')}`;
+      showStaffNotification(
+        `🔔 ${waiting.length} አዲስ ትዕዛዝ — ተራ ${first.pickupCode}`,
+        `${first.customerName} • ${itemsText}`,
+        spoken
+      );
+    }
   } else {
     for (const o of (orders || [])) {
       const prev = knownOrderStatuses.get(o.id);
