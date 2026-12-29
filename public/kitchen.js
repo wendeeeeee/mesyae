@@ -62,10 +62,21 @@ function spokenQueueCode(order) {
   return `ተራ ቁጥር ${n <= 10 ? amharicQtyWord(n) : digits}`;
 }
 
+function spokenServiceType(order) {
+  if (!order) return '';
+  if (order.serviceType === 'takeaway') return 'ይዞ የሚሄድ';
+  if (order.serviceType === 'delivery') {
+    const off = String(order.officeName || '').trim();
+    return off ? `ወደ ${off} ቢሮ የሚላክ` : 'ወደ ቢሮ የሚላክ';
+  }
+  return 'እዚያው የሚበላ';
+}
+
 function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
   const qPrefix = spokenQueueCode(order);
-  return `${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')} ${suffix}`.trim();
+  const svc = spokenServiceType(order);
+  return `${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}፣ ${svc} ${suffix}`.trim();
 }
 
 function buildOrdersSpeechQueue(ordersList) {
@@ -78,7 +89,8 @@ function buildOrdersSpeechQueue(ordersList) {
   ordered.slice(0, 6).forEach((o, idx) => {
     const parts = (o.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
     const qPrefix = spokenQueueCode(o);
-    queue.push(`${amharicOrdinal(idx)} ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}`);
+    const svc = spokenServiceType(o);
+    queue.push(`${amharicOrdinal(idx)} ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}፣ ${svc}`);
   });
   return queue;
 }
