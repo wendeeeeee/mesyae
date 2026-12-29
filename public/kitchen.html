@@ -428,10 +428,16 @@
     <!-- Orders Tab -->
     <section id="tabOrders">
       <div class="panel" id="verifyPayPanel" style="margin-bottom: 12px; display: none;">
-        <div style="font-weight: 800; font-size: 14.5px; margin-bottom: 10px; color: #18181b;">
-          💳 ክፍያ ማረጋገጫ
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <div style="font-weight: 800; font-size: 14.5px; color: #18181b;">💳 ክፍያ ማረጋገጫ</div>
+          <span id="verifyPayCount" style="font-size: 12px; font-weight: 700; color: #1e3a8a;"></span>
         </div>
-        <div id="verifyPayContainer"></div>
+        <div id="verifyPayContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        <div id="verifyPayPager" style="display: none; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e4e4e7;">
+          <button type="button" id="verifyPrevBtn" class="btn btn-gray">‹ ቀዳሚ</button>
+          <span id="verifyPageInfo" style="font-size: 12.5px; font-weight: 700; color: #52525b;">1 / 1</span>
+          <button type="button" id="verifyNextBtn" class="btn btn-gray">ቀጣይ ›</button>
+        </div>
       </div>
 
       <div class="panel" id="cashierApprovedPanel" style="margin-bottom: 12px; display: none;">
@@ -440,6 +446,11 @@
           <span id="cashierApprovedCount" style="font-size: 12px; font-weight: 700; color: #1e3a8a;"></span>
         </div>
         <div id="cashierApprovedContainer"></div>
+        <div id="cashierApprovedPager" style="display: none; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e4e4e7;">
+          <button type="button" id="approvedPrevBtn" class="btn btn-gray">‹ ቀዳሚ</button>
+          <span id="approvedPageInfo" style="font-size: 12.5px; font-weight: 700; color: #52525b;">1 / 1</span>
+          <button type="button" id="approvedNextBtn" class="btn btn-gray">ቀጣይ ›</button>
+        </div>
       </div>
 
       <div class="panel" style="margin-bottom: 12px;">

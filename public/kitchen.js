@@ -608,41 +608,71 @@ function renderDashboard() {
     kCustLink.href = `/r/${encodeURIComponent(settings.slug)}`;
   }
 
-  // Render Awaiting Payment Verification Queue
+  // Render Awaiting Payment Verification Queue (Clean Modern Card + Pagination)
   const awaitOrders = (orders || []).filter(o => o.status === 'AWAITING_PAYMENT');
   const verifyPanel = document.getElementById('verifyPayPanel');
   const verifyCont = document.getElementById('verifyPayContainer');
+  const verifyCountEl = document.getElementById('verifyPayCount');
+  const verifyPagerEl = document.getElementById('verifyPayPager');
+  const verifyPageInfo = document.getElementById('verifyPageInfo');
+  const verifyPrevBtn = document.getElementById('verifyPrevBtn');
+  const verifyNextBtn = document.getElementById('verifyNextBtn');
+
+  window._verifyPage = window._verifyPage || 1;
+  const VERIFY_PAGE_SIZE = 5;
+
   if (staffRole !== 'kitchen' && (awaitOrders.length > 0 || staffRole === 'cashier')) {
     verifyPanel.style.display = 'block';
+    if (verifyCountEl) verifyCountEl.textContent = awaitOrders.length > 0 ? `${awaitOrders.length} ትዕዛዝ` : '';
     if (awaitOrders.length === 0) {
       verifyCont.innerHTML = '<div style="padding:20px; text-align:center; color:#71717a; font-size:13px;">✅ ክፍያ የሚጠብቅ ትዕዛዝ የለም</div>';
+      if (verifyPagerEl) verifyPagerEl.style.display = 'none';
     } else {
-      verifyCont.innerHTML = awaitOrders.map(o => `
-        <div class="order-card" style="border-left: 4px solid #1e3a8a; background: #ffffff;">
+      const totalVPages = Math.max(1, Math.ceil(awaitOrders.length / VERIFY_PAGE_SIZE));
+      if (window._verifyPage > totalVPages) window._verifyPage = totalVPages;
+      if (window._verifyPage < 1) window._verifyPage = 1;
+      const pageAwait = awaitOrders.slice((window._verifyPage - 1) * VERIFY_PAGE_SIZE, window._verifyPage * VERIFY_PAGE_SIZE);
+
+      if (verifyPagerEl && verifyPageInfo && verifyPrevBtn && verifyNextBtn) {
+        verifyPagerEl.style.display = totalVPages > 1 ? 'flex' : 'none';
+        verifyPageInfo.textContent = `ገጽ ${window._verifyPage} / ${totalVPages}`;
+        verifyPrevBtn.disabled = window._verifyPage <= 1;
+        verifyNextBtn.disabled = window._verifyPage >= totalVPages;
+        verifyPrevBtn.style.opacity = verifyPrevBtn.disabled ? '0.45' : '1';
+        verifyNextBtn.style.opacity = verifyNextBtn.disabled ? '0.45' : '1';
+        if (!verifyPagerEl.dataset.bound) {
+          verifyPagerEl.dataset.bound = '1';
+          verifyPrevBtn.addEventListener('click', () => { if (window._verifyPage > 1) { window._verifyPage -= 1; renderDashboard(); } });
+          verifyNextBtn.addEventListener('click', () => { window._verifyPage += 1; renderDashboard(); });
+        }
+      }
+
+      verifyCont.innerHTML = pageAwait.map(o => `
+        <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; background: #ffffff;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-              <span style="background:#1e3a8a; color:#ffffff; padding:3px 10px; border-radius:7px; font-weight:800; font-size:14px;">ተራ ${escapeHtml(o.pickupCode)}</span>
-              <strong style="font-size:15px; color:#18181b;">${escapeHtml(o.customerName)}</strong>
-              ${o.customerPhone ? `<span style="color:#52525b; font-size:12.5px; font-weight:600;">📞 ${escapeHtml(o.customerPhone)}</span>` : ''}
-              <span style="color:#52525b; font-size:12px;">• ${svcBadge(o)}</span>
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:7px;">
+              <span style="background:#1e3a8a; color:#ffffff; padding:3px 9px; border-radius:6px; font-weight:800; font-size:13px;">ተራ ${escapeHtml(o.pickupCode)}</span>
+              <strong style="font-size:14.5px; color:#111827;">${escapeHtml(o.customerName)}</strong>
+              ${o.customerPhone ? `<span style="color:#6b7280; font-size:12px;">${escapeHtml(o.customerPhone)}</span>` : ''}
             </div>
-            <span style="font-weight:900; color:#1e3a8a; font-size:16.5px;">${Number(o.total).toLocaleString()} ETB</span>
+            <strong style="color:#1e3a8a; font-size:15.5px;">${Number(o.total).toLocaleString()} ETB</strong>
           </div>
-          <div style="margin:8px 0; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; color:#18181b;">
-            ${(o.items || []).map(i => `<span style="display:inline-block; margin-right:10px;">🍲 ${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}
+
+          <div style="margin:8px 0; font-size:13px; color:#374151; font-weight:600; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            ${(o.items || []).map(i => `<span style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:2px 8px;">${i.qty}× ${escapeHtml(i.name)}</span>`).join('')}
+            <span style="font-size:12px; color:#6b7280;">• ${svcBadge(o)}</span>
           </div>
-          <div style="margin:0 0 10px; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:9px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <div style="font-size:11px; font-weight:800; color:#92400e;">${o.paymentMethod === 'cbe' ? '🏦 CBE ዝውውር' : '📱 TELEBIRR ክፍያ'}</div>
-              <div style="font-size:15.5px; font-weight:900; color:#111827; font-family:ui-monospace, monospace; letter-spacing:0.04em; margin-top:2px; word-break:break-all;">
-                TXN: ${escapeHtml(o.paymentRef || '—')}
-              </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid #f1f5f9;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="background:#f1f5f9; color:#1e3a8a; font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:6px;">${o.paymentMethod === 'cbe' ? 'CBE' : 'TELEBIRR'}</span>
+              <code style="font-size:13px; font-weight:800; color:#111827; background:#f8fafc; border:1px solid #e2e8f0; padding:3px 8px; border-radius:6px;">${escapeHtml(o.paymentRef || '—')}</code>
+              ${o.paymentRef ? `<button type="button" class="btn btn-gray" style="padding:3px 8px; font-size:11.5px;" onclick="navigator.clipboard?.writeText('${escapeHtml(o.paymentRef)}'); this.textContent='✓'; setTimeout(()=>this.textContent='Copy',1200);">Copy</button>` : ''}
             </div>
-            ${o.paymentRef ? `<button type="button" class="btn btn-gray" style="background:#ffffff; padding:5px 10px; font-size:11.5px;" onclick="navigator.clipboard?.writeText('${escapeHtml(o.paymentRef)}'); this.textContent='✅'; setTimeout(()=>this.textContent='📋 Copy',1200);">📋 Copy</button>` : ''}
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-green" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ ክፍያ ገብቷል — አረጋግጥ</button>
-            <button type="button" class="btn btn-red" onclick="setOrderStatus('${o.id}', 'PAYMENT_REJECTED')">❌ ውድቅ</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-green" style="padding:7px 12px;" onclick="setOrderStatus('${o.id}', 'PENDING')">✅ አረጋግጥ</button>
+              <button type="button" class="btn btn-red" style="padding:7px 11px;" onclick="setOrderStatus('${o.id}', 'PAYMENT_REJECTED')">❌ ውድቅ</button>
+            </div>
           </div>
         </div>
       `).join('');
@@ -650,12 +680,21 @@ function renderDashboard() {
   } else {
     verifyPanel.style.display = 'none';
     verifyCont.innerHTML = '';
+    if (verifyPagerEl) verifyPagerEl.style.display = 'none';
   }
 
-  // Cashier Approved Payments & Daily Revenue List
+  // Cashier Approved Payments & Daily Revenue List (with Pagination)
   const approvedPanel = document.getElementById('cashierApprovedPanel');
   const approvedCont = document.getElementById('cashierApprovedContainer');
   const approvedCountEl = document.getElementById('cashierApprovedCount');
+  const approvedPagerEl = document.getElementById('cashierApprovedPager');
+  const approvedPageInfo = document.getElementById('approvedPageInfo');
+  const approvedPrevBtn = document.getElementById('approvedPrevBtn');
+  const approvedNextBtn = document.getElementById('approvedNextBtn');
+
+  window._approvedPage = window._approvedPage || 1;
+  const APPROVED_PAGE_SIZE = 6;
+
   if (approvedPanel && approvedCont) {
     if (staffRole === 'cashier') {
       const approvedOrders = (orders || []).filter(o => ['PENDING', 'PREPARING', 'READY', 'COMPLETED'].includes(o.status));
@@ -665,8 +704,28 @@ function renderDashboard() {
       }
       if (approvedOrders.length === 0) {
         approvedCont.innerHTML = '<div style="padding:14px; text-align:center; color:#71717a; font-size:13px;">ዛሬ የተረጋገጠ ክፍያ የለም</div>';
+        if (approvedPagerEl) approvedPagerEl.style.display = 'none';
       } else {
-        approvedCont.innerHTML = approvedOrders.map(o => `
+        const totalAPages = Math.max(1, Math.ceil(approvedOrders.length / APPROVED_PAGE_SIZE));
+        if (window._approvedPage > totalAPages) window._approvedPage = totalAPages;
+        if (window._approvedPage < 1) window._approvedPage = 1;
+        const pageApproved = approvedOrders.slice((window._approvedPage - 1) * APPROVED_PAGE_SIZE, window._approvedPage * APPROVED_PAGE_SIZE);
+
+        if (approvedPagerEl && approvedPageInfo && approvedPrevBtn && approvedNextBtn) {
+          approvedPagerEl.style.display = totalAPages > 1 ? 'flex' : 'none';
+          approvedPageInfo.textContent = `ገጽ ${window._approvedPage} / ${totalAPages}`;
+          approvedPrevBtn.disabled = window._approvedPage <= 1;
+          approvedNextBtn.disabled = window._approvedPage >= totalAPages;
+          approvedPrevBtn.style.opacity = approvedPrevBtn.disabled ? '0.45' : '1';
+          approvedNextBtn.style.opacity = approvedNextBtn.disabled ? '0.45' : '1';
+          if (!approvedPagerEl.dataset.bound) {
+            approvedPagerEl.dataset.bound = '1';
+            approvedPrevBtn.addEventListener('click', () => { if (window._approvedPage > 1) { window._approvedPage -= 1; renderDashboard(); } });
+            approvedNextBtn.addEventListener('click', () => { window._approvedPage += 1; renderDashboard(); });
+          }
+        }
+
+        approvedCont.innerHTML = pageApproved.map(o => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border:1px solid #e4e4e7; border-radius:9px; margin-bottom:7px; background:#ffffff;">
             <div>
               <span style="background:#f1f5f9; color:#1e3a8a; font-weight:800; font-size:12px; padding:2px 8px; border-radius:6px; margin-right:6px;">ተራ ${escapeHtml(o.pickupCode)}</span>
@@ -680,6 +739,7 @@ function renderDashboard() {
     } else {
       approvedPanel.style.display = 'none';
       approvedCont.innerHTML = '';
+      if (approvedPagerEl) approvedPagerEl.style.display = 'none';
     }
   }
 
