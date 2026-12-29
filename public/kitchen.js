@@ -57,7 +57,7 @@ function amharicOrdinal(idx) {
 
 function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
-  return `${parts.join('፣ እና ')}፣ ${suffix}።`.trim();
+  return `${parts.join('፣ ')}፣ ${suffix}።`.trim();
 }
 
 function buildOrdersSpeechQueue(ordersList) {
@@ -69,7 +69,7 @@ function buildOrdersSpeechQueue(ordersList) {
   const queue = [`${amharicQtyWord(ordered.length)} አዲስ ትዕዛዝ መጥቷል።`];
   ordered.slice(0, 6).forEach((o, idx) => {
     const parts = (o.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
-    queue.push(`${amharicOrdinal(idx)}፣ ${parts.join('፣ እና ')}።`);
+    queue.push(`${amharicOrdinal(idx)}፣ ${parts.join('፣ ')}።`);
   });
   return queue;
 }
@@ -155,10 +155,16 @@ async function playSingleTts(phrase) {
 }
 
 let activeSpeakSeq = 0;
+let pendingSpeechQueue = null;
 function speakNotification(input) {
   try {
     const phrases = Array.isArray(input) ? input.filter(Boolean) : (input ? [input] : []);
     if (phrases.length === 0) return;
+    if (!sharedAudioCtx || sharedAudioCtx.state !== 'running') {
+      pendingSpeechQueue = phrases;
+    } else {
+      pendingSpeechQueue = null;
+    }
     const seqId = ++activeSpeakSeq;
     const readyAt = Date.now() + 620;
     const waitRemaining = () => new Promise(r => setTimeout(r, Math.max(0, readyAt - Date.now())));
@@ -274,12 +280,19 @@ function formatEthiopianTime(raw) {
 }
 
 let sharedAudioCtx = null;
-function unlockAudio() {
+async function unlockAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+    if (sharedAudioCtx.state === 'suspended') {
+      await sharedAudioCtx.resume().catch(() => {});
+    }
+    if (sharedAudioCtx.state === 'running' && pendingSpeechQueue && notifEnabled) {
+      const q = pendingSpeechQueue;
+      pendingSpeechQueue = null;
+      speakNotification(q);
+    }
   } catch (e) { }
 }
 document.addEventListener('pointerdown', unlockAudio, { passive: true });
@@ -378,7 +391,7 @@ function connectStream() {
 }
 
 async function submitPinLogin() {
-  unlockAudio();
+  await unlockAudio();
   if (pinErr) pinErr.style.display = 'none';
   try {
     if ('Notification' in window && Notification.permission === 'default') {
