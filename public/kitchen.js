@@ -55,9 +55,17 @@ function amharicOrdinal(idx) {
   return ordinals[idx] || `${idx + 1}ኛው ትዕዛዝ`;
 }
 
+function spokenQueueCode(order) {
+  const digits = String((order && order.pickupCode) || '').replace(/\D+/g, '');
+  if (!digits) return '';
+  const n = parseInt(digits, 10);
+  return `ተራ ቁጥር ${n <= 10 ? amharicQtyWord(n) : digits}`;
+}
+
 function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
-  return `${parts.join('፣ ')}፣ ${suffix}።`.trim();
+  const qPrefix = spokenQueueCode(order);
+  return `${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join('፣ ')}፣ ${suffix}።`.trim();
 }
 
 function buildOrdersSpeechQueue(ordersList) {
@@ -69,7 +77,8 @@ function buildOrdersSpeechQueue(ordersList) {
   const queue = [`${amharicQtyWord(ordered.length)} አዲስ ትዕዛዝ መጥቷል።`];
   ordered.slice(0, 6).forEach((o, idx) => {
     const parts = (o.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
-    queue.push(`${amharicOrdinal(idx)}፣ ${parts.join('፣ ')}።`);
+    const qPrefix = spokenQueueCode(o);
+    queue.push(`${amharicOrdinal(idx)}፣ ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join('፣ ')}።`);
   });
   return queue;
 }
