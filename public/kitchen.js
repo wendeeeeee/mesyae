@@ -65,7 +65,7 @@ function spokenQueueCode(order) {
 function buildSpokenOrderPhrase(order, suffix) {
   const parts = (order.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
   const qPrefix = spokenQueueCode(order);
-  return `${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join('፣ ')}፣ ${suffix}።`.trim();
+  return `${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')} ${suffix}`.trim();
 }
 
 function buildOrdersSpeechQueue(ordersList) {
@@ -74,11 +74,11 @@ function buildOrdersSpeechQueue(ordersList) {
     return [buildSpokenOrderPhrase(ordersList[0], 'አዲስ ትዕዛዝ መጥቷል')];
   }
   const ordered = [...ordersList].reverse(); // oldest first so "first order" matches queue #1
-  const queue = [`${amharicQtyWord(ordered.length)} አዲስ ትዕዛዝ መጥቷል።`];
+  const queue = [`${amharicQtyWord(ordered.length)} አዲስ ትዕዛዝ መጥቷል`];
   ordered.slice(0, 6).forEach((o, idx) => {
     const parts = (o.items || []).map(i => `${amharicQtyWord(i.qty)} ${i.name}`);
     const qPrefix = spokenQueueCode(o);
-    queue.push(`${amharicOrdinal(idx)}፣ ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join('፣ ')}።`);
+    queue.push(`${amharicOrdinal(idx)} ${qPrefix ? `${qPrefix}፣ ` : ''}${parts.join(' ')}`);
   });
   return queue;
 }
@@ -123,7 +123,7 @@ async function playSingleTts(phrase) {
         utter.voice = amVoice;
         utter.lang = amVoice.lang;
         utter.volume = 1;
-        utter.rate = 0.85;
+        utter.rate = 0.96;
         utter.onend = resolve;
         utter.onerror = resolve;
         window.speechSynthesis.resume();
